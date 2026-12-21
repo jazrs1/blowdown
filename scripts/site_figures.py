@@ -1,6 +1,7 @@
 """Site figures in the house style of hurricane.johnazer.com (paper #EDEDE7, ink #22201C, accent #7D5F33, model #8C4A32).
 From docs/site/site_numbers.json (controls numbers recomputed with the held-out block and aerial tip excluded) and
-docs/wind/wind.json (also excluding them). Writes site/figures/*.png at 2x."""
+docs/wind/wind.json (also excluding them). Writes site/figures/*.png at 2x.
+The page draws its charts itself (site/charts.js); these stills are what it shows when that data can't load, or without JavaScript."""
 import json, os
 import numpy as np, matplotlib, matplotlib.text
 matplotlib.use("Agg"); import matplotlib.pyplot as plt
@@ -110,44 +111,3 @@ ax.set_xlabel("distance from the best track (km), negative = west, positive = ea
 ax.set_ylim(0, 50); ax.set_xlim(-108, 76)
 ax.legend(fontsize=8.5, loc="lower left", bbox_to_anchor=(0, 1.03), ncol=3, borderaxespad=0, handlelength=1.8, columnspacing=1.6)   # one row above the plot
 save(fig, "wind_distance.png")
-# ---- narrow versions for phones (served below 620 px by <picture>), same data, larger relative type
-plt.rcParams.update({"font.size": 10})
-fig, ax = plt.subplots(figsize=(3.9, 4.4)); w = 0.27
-short = ["All forest\n100 m", "Upland\n100 m", "All forest\n30 m"]
-for k, (lab, a, c, b) in enumerate(groups):
-    for j, (v, col, nm) in enumerate(((a, MOD, "Storm, 5 to 17 Oct 2026"), (c, MUTED, "No storm, Sep 2026"), (b, RULE, "No storm, Oct to Nov 2025"))):
-        ax.bar(k + (j - 1) * w, v - 0.5, w * 0.92, bottom=0.5, color=col, label=nm if k == 0 else None)
-        ax.text(k + (j - 1) * w, v + 0.008, f"{v:.2f}", ha="center", fontsize=7.5, color=BODY)
-ax.set_xticks(range(3), short); ax.set_ylim(0.45, 0.88); ax.axhline(0.5, color=INK, lw=0.8); ax.grid(axis="x", visible=False)
-ax.set_ylabel("AUC, damage vs intact"); ax.legend(fontsize=8.5, loc="lower left", bbox_to_anchor=(0, 1.03), ncol=1, borderaxespad=0, handlelength=1.4)   # stacked above the bars
-save(fig, "storm_vs_control_narrow.png")
-fig, axs = plt.subplots(2, 1, figsize=(3.9, 6.2), sharex=True)
-for a, dom, title in zip(axs, ("upland | 30 m", "woody_wetland | 30 m"), ("Upland forest", "Woody wetland")):
-    rec = U[dom]
-    a.plot([day("10-17"), day("10-29")], [rec["NISAR HV t76 2026-10-17 (pre 10-05)"][0], rec["NISAR HV t76 2026-10-29 (pre 10-05)"][0]], "-o", color=MOD, lw=1.8, ms=4, label="NISAR HV")
-    a.plot([day("10-17"), day("10-29")], [rec["NISAR HH t76 2026-10-17 (pre 10-05)"][0], rec["NISAR HH t76 2026-10-29 (pre 10-05)"][0]], "--o", color=MOD, lw=1.2, ms=3.5, label="NISAR HH")
-    a.plot([day("10-27"), day("11-08")], [rec["S1 VH o92 2026-10-27"][0], rec["S1 VH o92 2026-11-08"][0]], "-s", color=WET, lw=1.6, ms=3.5, label="Sentinel-1 VH, orbit 92")
-    lo = min(rec["NISAR HV no-storm B (2025)"][0], rec["NISAR HV no-storm C (2026 pre)"][0]); hi = max(rec["NISAR HV no-storm B (2025)"][0], rec["NISAR HV no-storm C (2026 pre)"][0])
-    a.axhspan(lo - 0.02, hi + 0.02, color=HAIR, lw=0); a.text(day("11-08"), (lo + hi) / 2, "NISAR HV, no storm", fontsize=8, color=MUTED, ha="right", va="center")
-    a.axhline(0, color=INK, lw=0.7); a.set_title(title, fontsize=10.5, color=INK, loc="left"); a.set_ylim(-0.08, 1.1)
-    a.set_ylabel("damage − intact (dB)")
-axs[1].set_xticks([day(x) for x in ("10-17", "10-29", "11-08")], ["17 Oct", "29 Oct", "8 Nov"])
-h, l = axs[0].get_legend_handles_labels(); fig.legend(h, l, loc="lower center", ncol=1, fontsize=8.5, bbox_to_anchor=(0.5, -0.1))
-save(fig, "persistence_narrow.png")
-fig, ax = plt.subplots(figsize=(3.9, 4.0))
-for dn, col, ls, lab in (("wetland", WET, "-", "Woody wetland"), ("upland", ACC, "-", "Upland forest"), ("all", INK, "--", "All forest")):
-    r = WB2["bins_signed_distance_5km"][dn]; ax.plot([(q["from_km"] + q["to_km"]) / 2 for q in r], [q["damaged_share"] * 100 for q in r], ls, color=col, lw=1.7 if ls == "-" else 1.1, label=lab)
-ax.axvline(0, color=INK, lw=0.9)
-a2 = ax.twinx(); a2.grid(False); a2.spines["right"].set_visible(True)
-for s in W["stations"]:
-    if s.get("gust_kt") is None: continue
-    sparse = s.get("n_obs_22Z_to_06Z") is not None and s["n_obs_22Z_to_06Z"] < 10
-    a2.plot(s["signed_distance_km"], s["gust_kt"], "^", ms=5.5, mfc="none" if sparse else MOD, mec=MOD)
-for s in W["stations"]:
-    if s["short"] == "Jay": a2.annotate("Jay", (s["signed_distance_km"], s["gust_kt"]), xytext=(-30, 6), textcoords="offset points", fontsize=8, color=MOD, arrowprops=dict(arrowstyle="-", color=MOD, lw=0.6))
-a2.set_ylim(0, 120); a2.set_ylabel("peak gust (kt)", color=MOD); a2.tick_params(colors=MOD)
-ax.set_xlabel("km from track (negative = west)"); ax.set_ylabel("forest in damage mask (%)"); ax.set_ylim(0, 50); ax.set_xlim(-108, 76)
-ax.legend(fontsize=8.5, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=1)
-save(fig, "wind_distance_narrow.png")
-from PIL import Image
-for f in sorted(os.listdir("site/figures")): print(f, os.path.getsize(f"site/figures/{f}"), Image.open(f"site/figures/{f}").size)

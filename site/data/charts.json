@@ -1,0 +1,386 @@
+{
+ "controls": [
+  {
+   "group": "All forest, 100 m",
+   "storm": 0.82,
+   "calm_2026": 0.566,
+   "calm_2025": 0.579
+  },
+  {
+   "group": "Upland forest, 100 m",
+   "storm": 0.721,
+   "calm_2026": 0.517,
+   "calm_2025": 0.576
+  },
+  {
+   "group": "All forest, 30 m",
+   "storm": 0.652,
+   "calm_2026": 0.525,
+   "calm_2025": 0.532
+  }
+ ],
+ "persistence": [
+  {
+   "domain": "Upland forest",
+   "nisar_hv": [
+    [
+     "10-17",
+     0.51
+    ],
+    [
+     "10-29",
+     0.44
+    ]
+   ],
+   "nisar_hh": [
+    [
+     "10-17",
+     0.1
+    ],
+    [
+     "10-29",
+     0.36
+    ]
+   ],
+   "s1_vh": [
+    [
+     "10-27",
+     0.36
+    ],
+    [
+     "11-08",
+     0.18
+    ]
+   ],
+   "calm": [
+    0.05,
+    0.09
+   ]
+  },
+  {
+   "domain": "Woody wetland",
+   "nisar_hv": [
+    [
+     "10-17",
+     0.68
+    ],
+    [
+     "10-29",
+     0.75
+    ]
+   ],
+   "nisar_hh": [
+    [
+     "10-17",
+     0.94
+    ],
+    [
+     "10-29",
+     1.07
+    ]
+   ],
+   "s1_vh": [
+    [
+     "10-27",
+     0.97
+    ],
+    [
+     "11-08",
+     0.86
+    ]
+   ],
+   "calm": [
+    0.05,
+    0.12
+   ]
+  }
+ ],
+ "wind": {
+  "bins": [
+   {
+    "km": -102.5,
+    "all": 0.0065,
+    "upland": 0.0081,
+    "wetland": 0.0063
+   },
+   {
+    "km": -97.5,
+    "all": 0.0086,
+    "upland": 0.0116,
+    "wetland": 0.0052
+   },
+   {
+    "km": -92.5,
+    "all": 0.0088,
+    "upland": 0.0105,
+    "wetland": 0.0078
+   },
+   {
+    "km": -87.5,
+    "all": 0.0083,
+    "upland": 0.0061,
+    "wetland": 0.0119
+   },
+   {
+    "km": -82.5,
+    "all": 0.0086,
+    "upland": 0.0087,
+    "wetland": 0.0069
+   },
+   {
+    "km": -77.5,
+    "all": 0.0097,
+    "upland": 0.0129,
+    "wetland": 0.0068
+   },
+   {
+    "km": -72.5,
+    "all": 0.0757,
+    "upland": 0.0217,
+    "wetland": 0.1829
+   },
+   {
+    "km": -67.5,
+    "all": 0.221,
+    "upland": 0.1244,
+    "wetland": 0.3276
+   },
+   {
+    "km": -62.5,
+    "all": 0.2997,
+    "upland": 0.2237,
+    "wetland": 0.3785
+   },
+   {
+    "km": -57.5,
+    "all": 0.2618,
+    "upland": 0.1781,
+    "wetland": 0.4492
+   },
+   {
+    "km": -52.5,
+    "all": 0.229,
+    "upland": 0.1761,
+    "wetland": 0.3628
+   },
+   {
+    "km": -47.5,
+    "all": 0.1359,
+    "upland": 0.1265,
+    "wetland": 0.1345
+   },
+   {
+    "km": -42.5,
+    "all": 0.0607,
+    "upland": 0.0609,
+    "wetland": 0.0855
+   },
+   {
+    "km": -37.5,
+    "all": 0.0125,
+    "upland": 0.0068,
+    "wetland": 0.0451
+   },
+   {
+    "km": -32.5,
+    "all": 0.0084,
+    "upland": 0.0075,
+    "wetland": 0.0183
+   },
+   {
+    "km": -27.5,
+    "all": 0.0066,
+    "upland": 0.0051,
+    "wetland": 0.0176
+   },
+   {
+    "km": -22.5,
+    "all": 0.0056,
+    "upland": 0.0022,
+    "wetland": 0.0158
+   },
+   {
+    "km": -17.5,
+    "all": 0.0051,
+    "upland": 0.0054,
+    "wetland": 0.0051
+   },
+   {
+    "km": -12.5,
+    "all": 0.0069,
+    "upland": 0.0075,
+    "wetland": 0.0046
+   },
+   {
+    "km": -7.5,
+    "all": 0.0041,
+    "upland": 0.005,
+    "wetland": 0.0057
+   },
+   {
+    "km": -2.5,
+    "all": 0.0022,
+    "upland": 0.0025,
+    "wetland": 0.0033
+   },
+   {
+    "km": 2.5,
+    "all": 0.0028,
+    "upland": 0.0027,
+    "wetland": 0.0028
+   },
+   {
+    "km": 7.5,
+    "all": 0.0029,
+    "upland": 0.0025,
+    "wetland": 0.0062
+   },
+   {
+    "km": 12.5,
+    "all": 0.0041,
+    "upland": 0.0047,
+    "wetland": 0.0031
+   },
+   {
+    "km": 17.5,
+    "all": 0.0048,
+    "upland": 0.0061,
+    "wetland": 0.0032
+   },
+   {
+    "km": 22.5,
+    "all": 0.0053,
+    "upland": 0.0061,
+    "wetland": 0.0045
+   },
+   {
+    "km": 27.5,
+    "all": 0.0046,
+    "upland": 0.0058,
+    "wetland": 0.0053
+   },
+   {
+    "km": 32.5,
+    "all": 0.0038,
+    "upland": 0.0041,
+    "wetland": 0.0043
+   },
+   {
+    "km": 37.5,
+    "all": 0.0054,
+    "upland": 0.0037,
+    "wetland": 0.0096
+   },
+   {
+    "km": 42.5,
+    "all": 0.0078,
+    "upland": 0.0043,
+    "wetland": 0.0152
+   },
+   {
+    "km": 47.5,
+    "all": 0.0091,
+    "upland": 0.0028,
+    "wetland": 0.0208
+   },
+   {
+    "km": 52.5,
+    "all": 0.0138,
+    "upland": 0.0076,
+    "wetland": 0.0265
+   },
+   {
+    "km": 57.5,
+    "all": 0.0228,
+    "upland": 0.0061,
+    "wetland": 0.0563
+   },
+   {
+    "km": 62.5,
+    "all": 0.0407,
+    "upland": 0.0035,
+    "wetland": 0.0864
+   },
+   {
+    "km": 67.5,
+    "all": 0.0579,
+    "upland": 0.0044,
+    "wetland": 0.124
+   },
+   {
+    "km": 72.5,
+    "all": 0.0099,
+    "upland": 0.0043,
+    "wetland": 0.0175
+   }
+  ],
+  "stations": [
+   {
+    "name": "Jay",
+    "km": -56.1,
+    "gust": 102.2,
+    "sparse": false
+   },
+   {
+    "name": "Oriole Beach",
+    "km": -48.4,
+    "gust": 101.3,
+    "sparse": false
+   },
+   {
+    "name": "Whiting Field South",
+    "km": -44.4,
+    "gust": 99.0,
+    "sparse": false
+   },
+   {
+    "name": "Pensacola",
+    "km": -58.4,
+    "gust": 80.0,
+    "sparse": false
+   },
+   {
+    "name": "Pensacola NAS",
+    "km": -70.1,
+    "gust": 55.0,
+    "sparse": true
+   },
+   {
+    "name": "Hurlburt Field",
+    "km": -10.4,
+    "gust": 47.0,
+    "sparse": true
+   },
+   {
+    "name": "Eglin AFB",
+    "km": 4.9,
+    "gust": 71.0,
+    "sparse": false
+   },
+   {
+    "name": "Destin",
+    "km": 11.2,
+    "gust": 66.0,
+    "sparse": false
+   },
+   {
+    "name": "Duke Field",
+    "km": 3.8,
+    "gust": 39.0,
+    "sparse": true
+   },
+   {
+    "name": "Crestview",
+    "km": 3.1,
+    "gust": 38.0,
+    "sparse": false
+   },
+   {
+    "name": "Evergreen AL",
+    "km": -50.5,
+    "gust": 38.0,
+    "sparse": true
+   }
+  ]
+ }
+}

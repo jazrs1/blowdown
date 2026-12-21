@@ -1,0 +1,320 @@
+{
+ "scored": false,
+ "rows": [
+  {
+   "key": "A",
+   "name": "A: NISAR HV",
+   "group": "Threshold",
+   "validation": {
+    "upland": {
+     "auc": 0.5589,
+     "ci95": [
+      0.5358,
+      0.5768
+     ]
+    },
+    "wetland": {
+     "auc": 0.5999,
+     "ci95": [
+      0.5693,
+      0.6273
+     ]
+    }
+   }
+  },
+  {
+   "key": "A76",
+   "name": "A76: NISAR HV, track 76 only",
+   "group": "Threshold",
+   "validation": {
+    "upland": {
+     "auc": 0.5401,
+     "ci95": [
+      0.5177,
+      0.5595
+     ]
+    },
+    "wetland": {
+     "auc": 0.5737,
+     "ci95": [
+      0.5529,
+      0.5914
+     ]
+    }
+   }
+  },
+  {
+   "key": "B",
+   "name": "B: Sentinel-1 VH",
+   "group": "Threshold",
+   "validation": {
+    "upland": {
+     "auc": 0.5491,
+     "ci95": [
+      0.537,
+      0.5613
+     ]
+    },
+    "wetland": {
+     "auc": 0.5741,
+     "ci95": [
+      0.5572,
+      0.5922
+     ]
+    }
+   }
+  },
+  {
+   "key": "v2 U-Net C",
+   "name": "C: NISAR",
+   "group": "U-Net v2",
+   "validation": {
+    "upland": {
+     "auc": 0.7646,
+     "ci95": [
+      0.7358,
+      0.7954
+     ]
+    },
+    "wetland": {
+     "auc": 0.7999,
+     "ci95": [
+      0.7582,
+      0.834
+     ]
+    }
+   }
+  },
+  {
+   "key": "v2 U-Net D",
+   "name": "D: Sentinel-1",
+   "group": "U-Net v2",
+   "validation": {
+    "upland": {
+     "auc": 0.7833,
+     "ci95": [
+      0.7444,
+      0.8207
+     ]
+    },
+    "wetland": {
+     "auc": 0.7582,
+     "ci95": [
+      0.713,
+      0.7909
+     ]
+    }
+   }
+  },
+  {
+   "key": "v2 U-Net E",
+   "name": "E: both radars",
+   "group": "U-Net v2",
+   "validation": {
+    "upland": {
+     "auc": 0.8159,
+     "ci95": [
+      0.7887,
+      0.8421
+     ]
+    },
+    "wetland": {
+     "auc": 0.8247,
+     "ci95": [
+      0.793,
+      0.8507
+     ]
+    }
+   }
+  },
+  {
+   "key": "v1 U-Net C",
+   "name": "C: NISAR",
+   "group": "U-Net v1",
+   "validation": {
+    "upland": {
+     "auc": 0.6817,
+     "ci95": [
+      0.6369,
+      0.7287
+     ]
+    },
+    "wetland": {
+     "auc": 0.7423,
+     "ci95": [
+      0.6986,
+      0.7765
+     ]
+    }
+   }
+  },
+  {
+   "key": "v1 U-Net D",
+   "name": "D: Sentinel-1",
+   "group": "U-Net v1",
+   "validation": {
+    "upland": {
+     "auc": 0.7296,
+     "ci95": [
+      0.6874,
+      0.7693
+     ]
+    },
+    "wetland": {
+     "auc": 0.7239,
+     "ci95": [
+      0.6777,
+      0.7581
+     ]
+    }
+   }
+  },
+  {
+   "key": "v1 U-Net E",
+   "name": "E: both radars",
+   "group": "U-Net v1",
+   "validation": {
+    "upland": {
+     "auc": 0.7531,
+     "ci95": [
+      0.7131,
+      0.7878
+     ]
+    },
+    "wetland": {
+     "auc": 0.7713,
+     "ci95": [
+      0.7312,
+      0.8011
+     ]
+    }
+   }
+  },
+  {
+   "key": "v2 GBM C",
+   "name": "C: NISAR",
+   "group": "GBM v2",
+   "validation": {
+    "upland": {
+     "auc": 0.6602,
+     "ci95": [
+      0.6284,
+      0.6881
+     ]
+    },
+    "wetland": {
+     "auc": 0.7306,
+     "ci95": [
+      0.6876,
+      0.7662
+     ]
+    }
+   }
+  },
+  {
+   "key": "v2 GBM D",
+   "name": "D: Sentinel-1",
+   "group": "GBM v2",
+   "validation": {
+    "upland": {
+     "auc": 0.6688,
+     "ci95": [
+      0.6317,
+      0.7079
+     ]
+    },
+    "wetland": {
+     "auc": 0.6998,
+     "ci95": [
+      0.6557,
+      0.7351
+     ]
+    }
+   }
+  },
+  {
+   "key": "v2 GBM E",
+   "name": "E: both radars",
+   "group": "GBM v2",
+   "validation": {
+    "upland": {
+     "auc": 0.7694,
+     "ci95": [
+      0.7336,
+      0.8029
+     ]
+    },
+    "wetland": {
+     "auc": 0.7899,
+     "ci95": [
+      0.7543,
+      0.8176
+     ]
+    }
+   }
+  },
+  {
+   "key": "v1 GBM C",
+   "name": "C: NISAR",
+   "group": "GBM v1",
+   "validation": {
+    "upland": {
+     "auc": 0.6202,
+     "ci95": [
+      0.5829,
+      0.6551
+     ]
+    },
+    "wetland": {
+     "auc": 0.7202,
+     "ci95": [
+      0.6789,
+      0.7574
+     ]
+    }
+   }
+  },
+  {
+   "key": "v1 GBM D",
+   "name": "D: Sentinel-1",
+   "group": "GBM v1",
+   "validation": {
+    "upland": {
+     "auc": 0.6899,
+     "ci95": [
+      0.6519,
+      0.7277
+     ]
+    },
+    "wetland": {
+     "auc": 0.7059,
+     "ci95": [
+      0.6599,
+      0.7423
+     ]
+    }
+   }
+  },
+  {
+   "key": "v1 GBM E",
+   "name": "E: both radars",
+   "group": "GBM v1",
+   "validation": {
+    "upland": {
+     "auc": 0.7288,
+     "ci95": [
+      0.6941,
+      0.7585
+     ]
+    },
+    "wetland": {
+     "auc": 0.7683,
+     "ci95": [
+      0.7295,
+      0.7981
+     ]
+    }
+   }
+  }
+ ]
+}
