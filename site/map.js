@@ -17,12 +17,15 @@
     compare: { files: ["s2_before.jpg", "s2_after.jpg"], text: "Sentinel-2 in true color: September to early October, then mid October to early November." }
   };
   const $ = (s) => document.querySelector(s), el = $("#map"), key = $("#key"), statusEl = $("#map-status");
-  const say = (msg) => { statusEl.textContent = msg; };
+  const say = (msg, retry) => {
+    statusEl.textContent = msg;
+    if (retry) { const b = document.createElement("button"); b.type = "button"; b.textContent = "Try again"; b.onclick = retry; statusEl.append(" ", b); }
+  };
   if (!window.L) { say("The map code did not load. Reloading the page usually fixes this."); return; }
 
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, touch = matchMedia("(pointer: coarse)").matches;
   const wide = () => matchMedia("(min-width: 900px)").matches;
-  const map = L.map(el, { zoomControl: false, scrollWheelZoom: false, dragging: !touch, minZoom: 7, maxZoom: 13, zoomSnap: 0.25, zoomDelta: 0.5 });
+  const map = L.map(el, { zoomControl: false, scrollWheelZoom: false, dragging: !touch, minZoom: 7.5, maxZoom: 13, zoomSnap: 0.25, zoomDelta: 0.5 });
   L.control.zoom({ position: "topright" }).addTo(map);
   map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
   map.on("focus", () => map.scrollWheelZoom.enable()).on("blur", () => map.scrollWheelZoom.disable());
@@ -83,7 +86,11 @@
   async function show(v) {
     const mine = ++seq, next = VIEWS[v].files.map((f) => overlay(f));
     view = v; say(""); drawKey(v); key.classList.add("loading");
-    try { await Promise.all(next.map(load)); } catch (e) { if (mine === seq) { say("That layer did not load. Choose it again to retry."); key.classList.remove("loading"); } return; }
+    try { await Promise.all(next.map(load)); } catch (e) { 
+      if (mine !== seq) return;
+      key.classList.remove("loading"); divider.hidden = true; shown.forEach(hide); shown = [];   // don't leave another layer under this one's key
+      say("That layer did not load.", () => show(v)); return;
+    }
     if (mine !== seq) { next.filter((o) => !shown.includes(o)).forEach((o) => map.removeLayer(o)); return; }
     key.classList.remove("loading");
     next.forEach((o) => o.addTo(map));   // an earlier, overtaken choice of the same view may have taken it off again
@@ -96,7 +103,8 @@
   function setExtra(name, on) {
     if (name === "shade") {
       const o = overlay("damage.png", true);
-      if (on) load(o).then(() => requestAnimationFrame(() => o.setOpacity(0.42)), () => say("The damage mask did not load.")); else hide(o);
+      const box = $("[data-extra=shade]");
+      if (on) load(o).then(() => requestAnimationFrame(() => { if (box.checked) o.setOpacity(0.42); else hide(o); }), () => { box.checked = false; say("The damage mask did not load."); }); else hide(o);
     } else if (on) extras[name].addTo(map); else map.removeLayer(extras[name]);
   }
 
@@ -146,7 +154,7 @@
     const dot = (r, fill) => (f, ll) => L.circleMarker(ll, { renderer: marks, pane: "marks", radius: r, color: "#22201C", weight: r > 4 ? 2 : 1.2, fillColor: fill, fillOpacity: 1 });
     const line = L.geoJSON(only(track, "track"), { interactive: false, style: { renderer: marks, pane: "marks", color: "#22201C", weight: 2.5 } });
     extras.track = L.layerGroup([line,
-      L.geoJSON(only(track, "fix"), { pointToLayer: dot(3.5, "#EDEDE7"), onEachFeature: (f, l) => l.bindTooltip(`${time(f.properties.time)}, ${f.properties.vmax_kt} kt`) }),
+      L.geoJSON(only(track, "fix"), { pointToLayer: dot(3.5, "#EDEDE7"), onEachFeature: (f, l) => l.on("add", () => l.getElement().setAttribute("tabindex", -1)).bindTooltip(`${time(f.properties.time)}, ${f.properties.vmax_kt} kt`) }),
       L.geoJSON(only(track, "landfall"), { pointToLayer: dot(6, "#22201C"), onEachFeature: (f, l) => l.bindTooltip("Landfall, " + f.properties.note) })]);
 
     extras.stations = L.layerGroup();
@@ -178,7 +186,7 @@
       document.querySelectorAll("[data-extra]").forEach((c) => { c.addEventListener("change", () => setExtra(c.dataset.extra, c.checked)); if (c.checked) setExtra(c.dataset.extra, true); });
       document.querySelectorAll("[name=view]").forEach((r) => r.addEventListener("change", () => show(r.value)));
       const asked = /[?&]compare\b/.test(location.search) ? "compare" : (/[?&]view=(\w+)/.exec(location.search) || [])[1];   // ?compare or ?view=nisar
-      const first = document.querySelector(`[name=view][value=${VIEWS[asked] ? asked : $("[name=view]:checked").value}]`);
+      const first = document.querySelector(`[name=view][value=${Object.hasOwn(VIEWS, asked || "") ? asked : $("[name=view]:checked").value}]`);
       first.checked = true; show(first.value); drawIn(line);
       detailedBasemap().catch(() => {});   // on any failure the simple basemap stays
     }).catch(() => { drawKey("damage"); say("The map data did not load. Reloading the page usually fixes this."); });

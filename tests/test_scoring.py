@@ -3,6 +3,7 @@ import csv
 import hashlib
 import json
 import shutil
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -74,7 +75,10 @@ def world(tmp_path_factory):
     write(root / "data/models/v1/thresholds_simple.json", json.dumps({k: {"threshold_dB": 1.0} for k in ("A", "A76", "B")}))
     for v, m in Z.MANIFESTS.items():
         named = "frozen" if v == "v1" else "v2"   # the real v1 manifest still uses the folder's old name
-        write(root / m, json.dumps({"files": {f"data/models/{named}/{p.name}": {"sha256": Z.sha256(p)} for p in (root / f"data/models/{v}").iterdir()}}))
+        files = {f"data/models/{named}/{p.name}": {"sha256": Z.sha256(p)} for p in (root / f"data/models/{v}").iterdir()}
+        if v == "v1":   # as in the real one, which also covers the feature files
+            files.update({p: {"sha256": Z.sha256(root / p)} for p in ("data/models/features_heldout.h5", "data/models/features_tip.h5")})
+        write(root / m, json.dumps({"files": files}))
     return root
 
 
@@ -87,7 +91,13 @@ def test_pass_runs_once_and_is_complete(world):
     assert r["n_damaged"] + r["n_intact"] + r["n_unsure"] == 50 and r["n_unsure"] > 0
     assert r["unweighted"]["arms"]["A76"]["auc"]["value"] > 0.8      # the one layer that carries the fake signal
     assert abs(r["unweighted"]["arms"]["B"]["auc"]["value"] - 0.5) < 0.25
-    assert r["s2_mask_agreement"]["share_same"] == 1.0
+    assert r["unweighted"]["s2_mask_agreement"]["share_same"] == {"value": 1.0, "ci95": [1.0, 1.0]}
+    assert {len(v) for s in r["per_seed"].values() for v in s.values()} == {5}
+    cells = list(csv.DictReader(open(world / S.CELLS)))
+    assert len(cells) == 148 and len(cells[0]) == 5 + 15 + 12 * 5
+    y = np.array([c["label"] == "damaged" for c in cells if c["region"] == "heldout" and c["domain"] == "upland" and c["label"] != "unsure"])
+    s = np.array([float(c["A76"]) for c in cells if c["region"] == "heldout" and c["domain"] == "upland" and c["label"] != "unsure"])
+    assert round(S.auc_many(s, y, np.ones((1, y.size)))[0], 4) == r["unweighted"]["arms"]["A76"]["auc"]["value"]
     with pytest.raises(SystemExit, match="run once"):
         S.run(world, "again")
     (world / S.OUT).unlink()
@@ -100,8 +110,9 @@ def test_stops_on_missing_or_bad_labels(world):
         p.write_text(text)
         with pytest.raises(SystemExit, match=msg):
             S.check(world)
-    p.write_text(good)
+    p.write_text("\ufeff" + good, encoding="utf8")   # as Excel saves it
     S.check(world)
+    p.write_text(good)
 
 
 def test_stops_when_key_or_model_changed(world):
@@ -112,6 +123,31 @@ def test_stops_when_key_or_model_changed(world):
         with pytest.raises(SystemExit, match=msg):
             S.check(world)
         p.write_bytes(good)
+
+
+def test_check_finds_a_cell_without_a_score(world):
+    import h5py
+    p = world / "data/models/features_heldout.h5"
+    good, manifest = p.read_bytes(), (world / Z.MANIFESTS["v1"]).read_text()
+    old = Z.sha256(p)
+    with h5py.File(p, "r+") as f:
+        f["t76_HV_diff"][...] = np.nan
+    (world / Z.MANIFESTS["v1"]).write_text(manifest.replace(old, Z.sha256(p)))
+    with pytest.raises(SystemExit, match="A76 has no score"):
+        S.check(world)
+    p.write_bytes(good), (world / Z.MANIFESTS["v1"]).write_text(manifest)
+
+
+def test_pass_needs_an_explicit_run():
+    for args in ([], ["--chekc"], ["--check", "--run"]):
+        r = subprocess.run([sys.executable, REPO / "scripts/score_heldout.py", *args], cwd=REPO, capture_output=True, text=True)
+        assert r.returncode == 2 and "usage" in r.stderr
+
+
+def test_one_class_resamples_have_no_score():
+    y, s = np.array([True, True, False]), np.array([0.9, 0.8, 0.1])
+    W = np.array([[1.0, 1, 0], [0, 0, 1], [1, 0, 1]])
+    assert np.isnan(S.auc_many(s, y, W)).tolist() == np.isnan(S.f1_many(s, 0.5, y, W)).tolist() == [True, True, False]
 
 
 def test_unet_scores_land_on_the_right_cells(world):
@@ -140,7 +176,12 @@ def test_auc_and_f1_match_sklearn():
 def test_guards(tmp_path):
     Z.refuse_retrain("v2", tmp_path)                     # nothing frozen yet: allowed
     assert Z.check_labeling_key(tmp_path) is None        # no key committed yet: allowed
-    write(tmp_path / Z.MANIFESTS["v2"], "{}")
+    write(tmp_path / Z.MANIFESTS["v2"], '{"files": {"data/x.npz": {"sha256": "0"}}}')
+    write(tmp_path / Z.MANIFESTS["v1"], '{"files": {}}')
+    Z.refuse_overwrite("data/x.npz", root=tmp_path)      # listed but missing: may be rebuilt
+    write(tmp_path / "data/x.npz", "")
+    with pytest.raises(SystemExit, match="hashed in the frozen"):
+        Z.refuse_overwrite("data/x.npz", root=tmp_path)
     with pytest.raises(SystemExit, match="frozen"):
         Z.refuse_retrain("v2", tmp_path)
     write(tmp_path / Z.KEY_SHA, hashlib.sha256(b"key").hexdigest() + "  key\n")
@@ -152,6 +193,9 @@ def test_every_script_that_writes_models_is_guarded():
     for name in ("train_gbm", "train_unet", "train_gbm_v2", "train_unet_v2"):
         code = (REPO / f"scripts/{name}.py").read_text(encoding="utf8")
         assert 0 < code.find("refuse_retrain(") < code.find("import h5py"), name
+    for name in ("features", "regions", "train_split", "labels_v2"):
+        code = (REPO / f"scripts/{name}.py").read_text(encoding="utf8")
+        assert 0 < code.find("refuse_overwrite(") < code.find("import h5py"), name
     code = (REPO / "scripts/labeling_build.py").read_text(encoding="utf8")
     assert 0 < code.find("check_labeling_key(") < code.find("import h5py")
 

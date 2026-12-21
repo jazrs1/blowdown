@@ -3,7 +3,8 @@ Tiles 320 x 320 cells from the grid origin; eligible if >= 500 labelled training
 validation with numpy default_rng(s), s = 0, 1, ...; accept the first s with >= 5000 validation damage cells in upland,
 >= 5000 in wetland and >= 15% of all labelled damage cells. Training cells within 4 cells of a validation tile are guard
 (not used for training). Reads only data/models/features_train.h5. Writes data/models/split.npz, docs/models/split.json."""
-import json
+import json, sys; sys.path.insert(0, "scripts")
+from frozen import refuse_overwrite; refuse_overwrite("data/models/split.npz")
 import h5py, numpy as np
 from scipy.ndimage import maximum_filter
 f = h5py.File("data/models/features_train.h5", "r")

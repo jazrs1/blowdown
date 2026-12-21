@@ -6,7 +6,8 @@
   const f2 = (x) => x.toFixed(2), signed = (x) => (x < 0 ? "−" : "+") + Math.abs(x).toFixed(2), pct = (x) => (x * 100).toFixed(1) + "%";
   const getJSON = (n) => fetch(`data/${n}${V}`).then((r) => { if (!r.ok) throw new Error(n); return r.json(); });
 
-  // ---- reveal once
+  // ---- reveal once. The class that hides things first is set here, so nothing stays hidden if this file doesn't load
+  document.documentElement.classList.add("motion");
   const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("seen"); seen.unobserve(e.target); } }), { rootMargin: "0px 0px -12% 0px" });
   document.querySelectorAll(".rise").forEach((n) => seen.observe(n));
 
@@ -122,20 +123,20 @@
   function results(d) {
     const NOTE = { Threshold: "one layer, no training", "U-Net v2": "neural network, labels as amended", "U-Net v1": "neural network, first design", "GBM v2": "boosted trees, labels as amended", "GBM v1": "boosted trees, first design" };
     const pos = (v) => Math.max(0, Math.min(100, (v - 0.5) / 0.4 * 100));
-    const score = (s) => `<div class="score" title="95% interval ${f2(s.ci95[0])} to ${f2(s.ci95[1])}"><b>${f2(s.auc)}</b><span class="range"><i style="left:${pos(s.ci95[0])}%;width:${pos(s.ci95[1]) - pos(s.ci95[0])}%"></i><u style="left:${pos(s.auc)}%"></u></span></div>`;
-    const heldCell = (m) => `<b>${f2(m.value)}</b>${m.ci95 ? ` <small>${f2(m.ci95[0])}–${f2(m.ci95[1])}</small>` : ""}`;
+    const score = (s) => `<div class="score" title="95% interval ${f2(s.ci95[0])} to ${f2(s.ci95[1])}"><b>${f2(s.auc)}</b><small class="ci">${f2(s.ci95[0])}–${f2(s.ci95[1])}</small><span class="range"><i style="left:${pos(s.ci95[0])}%;width:${pos(s.ci95[1]) - pos(s.ci95[0])}%"></i><u style="left:${pos(s.auc)}%"></u></span></div>`;
+    const heldCell = (m) => !m ? "none" : `<b>${f2(m.value)}</b>${m.ci95 ? ` <small>${f2(m.ci95[0])}–${f2(m.ci95[1])}</small>` : ""}`;
     const head = d.scored ? ["Upland AUC", "Wetland AUC", "Upland F1", "Wetland F1"] : ["Upland, validation", "Wetland, validation", "Held-out test"];
     let group = "", rows = "";
     for (const r of d.rows) {
       if (r.group !== group) { group = r.group; rows += `<tr class="group"><th colspan="${head.length + 1}" scope="rowgroup">${group} <small>${NOTE[group] || ""}</small></th></tr>`; }
       rows += `<tr><td>${r.name}</td>` + (d.scored
-        ? ["auc", "f1"].flatMap((m) => ["upland", "wetland"].map((k) => `<td class="n">${heldCell(r.heldout[k][m])}</td>`)).join("")
+        ? ["auc", "f1"].flatMap((m) => ["upland", "wetland"].map((k) => `<td class="n">${heldCell(r.heldout[k] && r.heldout[k][m])}</td>`)).join("")
         : ["upland", "wetland"].map((k) => `<td class="n">${score(r.validation[k])}</td>`).join("") + '<td><span class="seal" role="img" aria-label="Sealed until labeling is done"></span></td>') + "</tr>";
     }
-    $("#results-table").innerHTML = `<table><caption>${d.scored ? "The held-out test, scored once against hand labels, with 95% intervals" : "AUC on validation tiles, with 95% intervals. The line runs from 0.5, chance, to 0.9"}</caption><thead><tr><th scope="col">Method</th>${head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`;
+    $("#results-table").innerHTML = `<table><caption>${d.scored ? "The held-out test, scored once against hand labels, with 95% intervals" : 'AUC on validation tiles, with 95% intervals<span class="wide">. The line runs from 0.5, chance, to 0.9</span>'}</caption><thead><tr><th scope="col">Method</th>${head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   getJSON("charts.json").then((d) => { controls(d.controls); persistence(d.persistence); wind(d.wind); })
-    .catch(() => document.querySelectorAll(".chart").forEach((c) => { c.innerHTML = `<img src="${c.dataset.png}" alt="${c.dataset.alt}">`; }));   // the still figures
-  getJSON("results.json").then(results).catch(() => { $("#results-table").innerHTML = '<p>The table did not load. The scores are in <a href="https://github.com/jazrs1/blowdown/blob/main/docs/models/val_compare.json">val_compare.json</a>.</p>'; });
+    .catch(() => {});   // the still figures in the page stay
+  getJSON("results.json").then(results).catch(() => {});   // the link to the scores stays
 })();

@@ -2,6 +2,7 @@
 
 The models and the labeling key are not in git and cannot be remade (README, "Cannot be regenerated"), so:
   refuse_retrain()      call at the top of any script that writes a model file; stops if the frozen manifests exist
+  refuse_overwrite()    call in any script that writes another file the manifests list; stops if that file is there
   check_labeling_key()  stops if the labeling key is missing or no longer matches its committed sha256
   verify_models()       stops unless every file in both manifests is present and unchanged
 Prediction (gbm_scores, unet_scores) repeats what train_gbm*.py, train_unet*.py and val_compare.py do, for a region file
@@ -39,6 +40,14 @@ def refuse_retrain(version, root="."):
     if (Path(root) / MANIFESTS[version]).exists():
         raise SystemExit(f"Stopped: the {version} models are frozen ({MANIFESTS[version]}) and this script would write over them and "
                          f"their training report. To train something new, copy the script and give it a new output folder and report.")
+
+
+def refuse_overwrite(*paths, root="."):
+    """The scoring pass needs these files byte for byte. Rebuilding a missing one is fine; the pass then checks its hash."""
+    for p in paths:
+        if (Path(root) / p).exists() and p in model_files(root):
+            raise SystemExit(f"Stopped: {p} is hashed in the frozen manifests, and the scoring pass needs it unchanged. "
+                             f"To rebuild it, move the old file somewhere safe first.")
 
 
 def check_labeling_key(root="."):

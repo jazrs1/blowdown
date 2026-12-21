@@ -68,6 +68,8 @@ the scripts' docstrings, not from a fresh end-to-end run:
 These are kept locally, outside git, until the held-out scoring pass is done:
 
 - `data/models/v1/` and `data/models/v2/`: the frozen models and thresholds.
+- `data/models/features_*.h5`, `split.npz`, `labels_v2.npz` and `data/regions_30.npz`: scripts can rebuild these, but the scoring
+  pass checks their hashes, and the large radar downloads behind them were deleted.
 - `data/models/labeling_key.csv`. The labeling ids are random, so re-running `scripts/labeling_build.py` without the
   key would give the same cells new ids that no longer match the labeling images. The script stops itself if the key is gone.
 

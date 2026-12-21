@@ -17,6 +17,7 @@ Files (data/models/):
   Region files carry forest / upland / wetland masks and no damage labels.
 Writes docs/models/feature_coverage.json (share of forest cells with valid data, per region and sensor; validity only)."""
 import json, os, sys, time; sys.path.insert(0, "scripts")
+from frozen import refuse_overwrite; refuse_overwrite(*(f"data/models/features_{k}.h5" for k in ("train", "heldout", "tip")))
 import h5py, numpy as np
 from scipy.ndimage import uniform_filter, maximum_filter, minimum_filter
 import grid as G

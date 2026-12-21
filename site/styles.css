@@ -89,6 +89,7 @@ a:hover { text-decoration-color: var(--ink); }
 .sw-gust { width: 11px; height: 11px; border-radius: 50%; background: var(--storm); }
 .sw-shade { height: 10px; background: rgba(0, 0, 0, .42); }
 .map-status { margin: 10px 0 0; font-size: 14px; line-height: 1.4; color: var(--storm); overflow-wrap: anywhere; }
+.map-status button { font: inherit; color: var(--ink); background: none; border: 1px solid var(--rule); border-radius: 3px; padding: 4px 10px; cursor: pointer; }
 .map-status:empty { display: none; }
 .slider-row { display: flex; align-items: center; gap: 12px; }
 .slider-row[hidden] { display: none; }
@@ -192,6 +193,7 @@ tr.group small { color: var(--muted); font-weight: 380; font-size: 14.5px; }
 .range::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; border-top: 1px solid var(--hair); }
 .range i { position: absolute; top: 6px; height: 3px; background: var(--rule); transform-origin: 0 50%; }
 .range u { position: absolute; top: 3px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--storm); }
+td .ci, caption .narrow { display: none; }
 .seal { display: block; height: 22px; min-width: 70px; border: 1px solid var(--rule); border-radius: 2px; background: repeating-linear-gradient(135deg, #C9C6BB 0 2px, #DCD9CF 2px 7px); }
 
 ol.method { list-style: none; counter-reset: step; padding: 0; margin: 0; }
@@ -207,10 +209,10 @@ footer a { display: inline-block; padding: 9px 0; font-size: 16px; }
 
 /* --- motion: content rises once as it comes into view --- */
 @media (prefers-reduced-motion: no-preference) {
-  .js .rise { opacity: 0; transform: translateY(14px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
-  .js .rise.seen { opacity: 1; transform: none; }
-  .js .range i { transform: scaleX(0); transition: transform .8s var(--ease) .15s; }
-  .js .seen .range i { transform: none; }
+  .motion .rise { opacity: 0; transform: translateY(14px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
+  .motion .rise.seen { opacity: 1; transform: none; }
+  .motion .range i { transform: scaleX(0); transition: transform .8s var(--ease) .15s; }
+  .motion .seen .range i { transform: none; }
   .grow { transform: scaleX(0); transition: transform .9s var(--ease); transition-delay: var(--d, 0s); }
   .seen .grow { transform: none; }
   .draw { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.3s var(--ease); transition-delay: var(--d, 0s); }
@@ -237,6 +239,9 @@ footer a { display: inline-block; padding: 9px 0; font-size: 16px; }
   .points li { grid-template-columns: 1fr; }
   .leaflet-container .leaflet-control-attribution { font-size: 10.5px; }
   .range { display: none; }
+  td.n small, td .ci { display: block; }
+  .score { display: block; }
+  caption .wide { display: none; }
   td, th { padding-right: 10px; }
   .seal { min-width: 40px; }
 }

@@ -19,7 +19,7 @@ Leaflet 1.9.4 is in `vendor/leaflet`, unmodified.
 
 - **Source:** the style is a muted copy of `https://tiles.openfreemap.org/styles/positron`, built by `scripts/basemap_style.py` and hosted with the site as `data/basemap_style.json`. OpenFreeMap's quick-start page says custom styles must be self-hosted.
 - **What was changed:** park, land-use and land-cover layers removed (they drew a shade change at the Alabama–Florida line); colors muted; state and county lines shown from zoom 6.
-- **Runtime loads:** tiles, fonts and icons still come from `tiles.openfreemap.org`. The style is drawn by MapLibre GL 5.24.0 through `@maplibre/maplibre-gl-leaflet` 0.1.4, both pinned on jsDelivr with integrity hashes. MapLibre 6 ships only as ES modules, which the Leaflet plugin can't use, so it stays on 5.24.0.
+- **Runtime loads:** tiles, fonts and icons still come from `tiles.openfreemap.org`. The style is drawn by MapLibre GL 5.24.2 through `@maplibre/maplibre-gl-leaflet` 0.1.4, both pinned on jsDelivr with integrity hashes. MapLibre 6 ships only as ES modules, which the Leaflet plugin can't use, so it stays on 5.24.2.
 - **Terms** (OpenFreeMap terms of use, read 2026-11-11):
   - free, no API key, no stated view limits for normal map use;
   - provided "as-is", with no promise of availability, and it may be discontinued without notice;
@@ -35,5 +35,5 @@ Leaflet 1.9.4 is in `vendor/leaflet`, unmodified.
 
 ## Until the scoring pass
 
-The hatched blocks and blank pixels are deliberate, and `tests/test_site.py` checks them. After the pass, re-export the layers with
-`scripts/site_layers.py` and follow the steps in `docs/models/scoring.md`.
+The hatched blocks and blank pixels are deliberate, and `tests/test_site.py` checks them. After the pass,
+follow `docs/models/scoring.md`; step 6 covers the map.

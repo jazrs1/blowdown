@@ -11,7 +11,7 @@ from shapely import box, set_precision
 from shapely.geometry import LineString, mapping, shape
 from shapely.ops import linemerge, unary_union
 
-AREA = box(-90.5, 28.9, -83.8, 33.2)
+AREA, WIDE = box(-90.5, 28.9, -83.8, 33.2), box(-104, 24, -70, 40)   # lines; land
 PLACES = {"Pensacola": (30.4213, -87.2169), "Crestview": (30.7621, -86.5705),
           "Andalusia": (31.3081, -86.4824), "Brewton": (31.1052, -87.0722), "Evergreen": (31.4335, -86.9569), "Monroeville": (31.5279, -87.3247),
           "Atmore": (31.0238, -87.4939)}   # GeoNames
@@ -44,8 +44,8 @@ def main(path):
     for kind, test in kinds.items():
         lines = linemerge(unary_union([arcs[i] for i in near if test(users[i])])).intersection(AREA).simplify(0.002)
         feats.append({"type": "Feature", "properties": {"kind": kind}, "geometry": mapping(set_precision(lines, 0.0001))})
-    own = [shape_of(g, arcs) for g in T["objects"]["counties"]["geometries"] if any((i if i >= 0 else ~i) in near for i in flat(g["arcs"]))]
-    land = unary_union(own).intersection(AREA).simplify(0.002)
+    own = [shape_of(g, arcs) for g in T["objects"]["states"]["geometries"] if any(arcs[i if i >= 0 else ~i].intersects(WIDE) for i in flat(g["arcs"]))]
+    land = unary_union(own).intersection(WIDE).simplify(0.004)
     feats[0]["geometry"] = mapping(set_precision(land, 0.0001))
     feats += [{"type": "Feature", "properties": {"kind": "place", "name": n}, "geometry": {"type": "Point", "coordinates": [lo, la]}} for n, (la, lo) in PLACES.items()]
     json.dump({"type": "FeatureCollection", "features": feats}, open("site/data/basemap_lines.json", "w"), separators=(",", ":"))
@@ -63,7 +63,7 @@ def shape_of(g, arcs):
             pts += (c if i >= 0 else c[::-1])[1 if pts else 0:]
         return pts
     polys = [g["arcs"]] if g["type"] == "Polygon" else g["arcs"]
-    return shape({"type": "MultiPolygon", "coordinates": [[ring(r) for r in p] for p in polys]}).buffer(0)
+    return shape({"type": "MultiPolygon", "coordinates": [r for r in ([q for q in map(ring, p) if len(q) > 3] for p in polys) if r]}).buffer(0)
 
 
 if __name__ == "__main__":

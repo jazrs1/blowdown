@@ -36,7 +36,8 @@ def results():
     for key, name, group in arms:
         r = {"key": key, "name": name, "group": group, "validation": {d: cuts[f"in-band | {d}"]["auc"][key] for d in ("upland", "wetland")}}
         if held:
-            r["heldout"] = {d: held[f"heldout | {d}"]["unweighted"]["arms"][key] for d in ("upland", "wetland")}
+            r["heldout"] = {d: (held[f"heldout | {d}"].get("unweighted") or {"arms": {key: None}})["arms"][key]   # None: only one class was labeled
+                            for d in ("upland", "wetland")}
         rows.append(r)
     return {"scored": bool(held), "rows": rows}
 

@@ -75,7 +75,14 @@ let labels = {};
 try { labels = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { labels = {}; }
 let storageOK = true;
 try { localStorage.setItem(KEY + "_test", "1"); localStorage.removeItem(KEY + "_test"); } catch (e) { storageOK = false; }
+// Take in labels that another tab saved, so that two open tabs can't erase each other's work. The later label wins.
+function merge() {
+  let other = {}; try { other = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+  for (const id in other) if (!labels[id] || labels[id].t < other[id].t) labels[id] = other[id];
+}
+addEventListener("storage", (e) => { if (e.key === KEY) { merge(); render(); } });
 function save() {
+  merge();
   try { localStorage.setItem(KEY, JSON.stringify(labels)); storageOK = true; }
   catch (e) { storageOK = false; }
 }
@@ -126,12 +133,12 @@ $("file").onchange = async () => {
   if (rows[0].join() !== "id,label,labeled_at" || bad) { $("status").textContent = "Nothing was loaded: this is not a labels.csv from this page."; return; }
   let n = 0;
   const all = unsaved() === 0;
-  for (const [id, label, t] of rows.slice(1)) if (!labels[id] || labels[id].t < t) { labels[id] = { label, t }; n++; }
+  for (const [id, label, when] of rows.slice(1)) { const t = new Date(when).toISOString(); if (!labels[id] || labels[id].t < t) { labels[id] = { label, t }; n++; } }
   save(); if (all) markSaved();
-  render(); $("status").textContent = `${n} labels loaded, ${rows.length - 1 - n} already here or older.`;
+  render(); $("status").textContent = (storageOK ? "" : "Warning: this browser is not saving progress. ") + `${n} labels loaded, ${rows.length - 1 - n} already here or older.`;
 };
 document.addEventListener("keydown", (e) => {
-  if (e.repeat) return;   // a held key must not label the cells that follow
+  if (e.repeat && "123".includes(e.key)) return;   // a held key must not label the cells that follow
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === "1") setLabel("damaged");
   else if (e.key === "2") setLabel("intact");
