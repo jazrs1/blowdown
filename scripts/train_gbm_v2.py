@@ -3,6 +3,7 @@ labels = data/models/labels_v2.npz; tuning, early stopping and thresholds use th
 forest cells inside the band, v2 labels). Reads features_train.h5, split.npz, labels_v2.npz and the band mask of
 regions_30.npz (validation tiles only). Writes data/models/v2/gbm_<arm>_seed<k>.txt, data/models/v2/thresholds_gbm.json,
 docs/models/train_gbm_v2.json."""
+import sys; sys.path.insert(0, "scripts"); from frozen import refuse_retrain; refuse_retrain("v2")   # stops: these models are frozen
 import json, os, time
 import h5py, numpy as np, lightgbm as lgb
 from sklearn.metrics import roc_auc_score

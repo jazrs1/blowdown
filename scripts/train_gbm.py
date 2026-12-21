@@ -1,6 +1,7 @@
 """Models step 4b: threshold arms A, A76, B and LightGBM arms C (NISAR), D (S1), E (both) per design.md section 6.
 Reads only data/models/features_train.h5 and data/models/split.npz. Validation numbers only.
 Writes data/models/frozen/gbm_<arm>_seed<k>.txt, data/models/frozen/thresholds_simple.json, docs/models/train_gbm.json."""
+import sys; sys.path.insert(0, "scripts"); from frozen import refuse_retrain; refuse_retrain("v1")   # stops: these models are frozen
 import json, os, time
 import h5py, numpy as np, lightgbm as lgb
 from sklearn.metrics import roc_auc_score

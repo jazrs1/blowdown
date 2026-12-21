@@ -6,6 +6,7 @@ AdamW (wd 1e-4), batch 32, 30 epochs, flips + 90-degree rotations. lr in {1e-3, 
 AUC; checkpoint = best-validation-AUC epoch; seeds 0-4. Validation tiles predicted whole with a 32-cell context margin.
 Reads only data/models/features_train.h5 and data/models/split.npz. Writes data/models/frozen/unet_<arm>_seed<k>.pt,
 data/models/frozen/unet_norm_<arm>.json, data/models/frozen/thresholds_unet.json, docs/models/train_unet.json."""
+import sys; sys.path.insert(0, "scripts"); from frozen import refuse_retrain; refuse_retrain("v1")   # stops: these models are frozen
 import json, os, sys, time
 import h5py, numpy as np, torch, torch.nn as nn
 from sklearn.metrics import roc_auc_score
