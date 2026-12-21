@@ -86,7 +86,7 @@
   async function show(v) {
     const mine = ++seq, next = VIEWS[v].files.map((f) => overlay(f));
     view = v; say(""); drawKey(v); key.classList.add("loading");
-    try { await Promise.all(next.map(load)); } catch (e) { 
+    try { await Promise.all(next.map(load)); } catch (e) {
       if (mine !== seq) return;
       key.classList.remove("loading"); divider.hidden = true; shown.forEach(hide); shown = [];   // don't leave another layer under this one's key
       say("That layer did not load.", () => show(v)); return;
