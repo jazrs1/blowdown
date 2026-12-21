@@ -86,11 +86,12 @@
     try { await Promise.all(next.map(load)); } catch (e) { if (mine === seq) { say("That layer did not load. Choose it again to retry."); key.classList.remove("loading"); } return; }
     if (mine !== seq) { next.filter((o) => !shown.includes(o)).forEach((o) => map.removeLayer(o)); return; }
     key.classList.remove("loading");
+    next.forEach((o) => o.addTo(map));   // an earlier, overtaken choice of the same view may have taken it off again
     shown.filter((o) => !next.includes(o)).forEach(hide);
     shown = next;
     divider.hidden = v !== "compare"; el.classList.toggle("photo", v === "compare");
     if (v === "compare") placeSplit();
-    requestAnimationFrame(() => next.forEach((o) => o.setOpacity(v === "compare" ? 1 : 0.92)));
+    requestAnimationFrame(() => { if (mine === seq) next.forEach((o) => o.setOpacity(v === "compare" ? 1 : 0.92)); });
   }
   function setExtra(name, on) {
     if (name === "shade") {
