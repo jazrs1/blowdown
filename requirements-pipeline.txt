@@ -1,0 +1,7 @@
+# Everything in requirements.txt, plus what the download and processing scripts need.
+-r requirements.txt
+earthengine-api
+asf_search
+pyproj
+psutil
+arm_pyart

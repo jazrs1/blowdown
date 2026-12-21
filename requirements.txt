@@ -1,0 +1,14 @@
+# The tests, the site's data scripts and the held-out scoring pass. Python 3.12 or newer.
+# scikit-learn, LightGBM and PyTorch versions are the ones the models were trained with (docs/models/train.md).
+# For a GPU build of PyTorch, install it first from pytorch.org; the pass also runs on a CPU.
+numpy
+scipy
+pillow
+matplotlib
+shapely
+h5py
+pytest
+playwright
+scikit-learn==1.9.1
+lightgbm==4.7.0
+torch==2.11.*
