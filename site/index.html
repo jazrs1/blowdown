@@ -48,7 +48,7 @@
   <ul class="points">
     <li><a href="#storm">The storm</a><span>NISAR's change across the storm picks out damaged forest, and still does on upland forest (0.72), where floodwater can't pool.</span></li>
     <li><a href="#water">Trees or water</a><span>On upland forest the signal barely fades over 12 days, like downed trees; in woody wetland it grows, which floodwater could also cause.</span></li>
-    <li><a href="#results">NISAR or Sentinel-1</a><span>Too close to call. In the final test, no difference between the two radars was larger than its margin of error, and using both together gave no clear gain in AUC.</span></li>
+    <li><a href="#results">NISAR or Sentinel-1</a><span>Too close to call. On the hand labels, no AUC difference between the two radars was larger than its margin of error, and using both together gave no clear gain in AUC.</span></li>
     <li><a href="#wind">The wind</a><span>The worst damage is a narrow swath 40 to 80 km west of the track, and the peak gusts arrived before the center passed.</span></li>
   </ul>
 </header>
@@ -146,7 +146,7 @@
     <p>Not very, on the details. The test is 150 squares, 30 m wide, at the southern end of the damage band. 31 were labeled damaged (17 upland, 14 wetland), 101 intact and 18 unsure. Unsure squares are left out, and they include 5 with no aerial photo. That is few enough that most intervals are wide. No method was named as the main one beforehand, so the highest score should not be quoted alone.</p>
     <p>The hand labels are also noisy: relabeling 40 squares gave the same answer on 29 (kappa 0.44; see Methods).</p>
     <h3>The larger test, labeled by an AI model</h3>
-    <p>The same methods were scored on 400 cells in the sealed 20 km stretch, labeled from Sentinel-2 pictures by Claude Opus 5.6, an AI model, and again with labels from Claude Opus 5.5. There the neural networks scored 0.77 to 0.93, and wetland looked much better than in the hand-labeled test. Those numbers deserve less trust. The models were trained on a mask made from the same kind of imagery, and the two labelers often disagreed: in upland forest one marked 68 cells damaged and the other 20. A few differences between NISAR and Sentinel-1 were larger than their margin of error here, but some favored NISAR and others Sentinel-1, depending on the model and the labeler.</p>
+    <p>The same methods were scored on 400 cells in the sealed 20 km stretch, labeled from Sentinel-2 pictures by Claude Opus 5.6, an AI model, and again with labels from Claude Opus 5.5. There the neural networks scored 0.77 to 0.93, and wetland looked much better than in the hand-labeled test. Those numbers deserve less trust. The models were trained on a mask made from the same kind of imagery, and the two labelers often disagreed: in upland forest one marked 68 cells damaged and the other 20. A few differences between NISAR and Sentinel-1 were larger than their margin of error there, but they point both ways, depending on the model and the labeler.</p>
     <div id="results-more"></div>
 </section>
 
