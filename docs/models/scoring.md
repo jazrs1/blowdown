@@ -1,6 +1,6 @@
 # The held-out scoring pass: how open details are settled
 
-**Status: approved by John on 2026-12-23 at 17:21 Eastern, before the pass was run.** It was first written before any hand label was seen.
+**Status: approved by John on 2026-12-23 in the Claude Code session on his PC, before the pass ran at 17:20:47 Eastern.** It was first written before any hand label was seen.
 Updated on 2026-12-23 for Amendment 2, after the labels were locked and before any held-out score was computed. If anything here
 changes, change it before scoring and commit it.
 
