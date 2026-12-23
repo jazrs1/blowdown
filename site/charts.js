@@ -133,7 +133,7 @@
         ? ["auc", "f1"].flatMap((m) => ["upland", "wetland"].map((k) => `<td class="n">${heldCell(r.heldout[k] && r.heldout[k][m])}</td>`)).join("")
         : ["upland", "wetland"].map((k) => `<td class="n">${score(r.validation[k])}</td>`).join("") + '<td><span class="seal" role="img" aria-label="Sealed until labeling is done"></span></td>') + "</tr>";
     }
-    $("#results-table").innerHTML = `<table><caption>${d.scored ? "The held-out test, scored once against hand labels, with 95% intervals" : 'AUC on validation tiles, with 95% intervals<span class="wide">. The line runs from 0.5, chance, to 0.9</span>'}</caption><thead><tr><th scope="col">Method</th>${head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`;
+    $("#results-table").innerHTML = `<table><caption>${d.scored ? "The aerial test area, scored once against hand labels, with 95% intervals" : 'AUC on validation tiles, with 95% intervals<span class="wide">. The line runs from 0.5, chance, to 0.9</span>'}</caption><thead><tr><th scope="col">Method</th>${head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   getJSON("charts.json").then((d) => { controls(d.controls); persistence(d.persistence); wind(d.wind); })

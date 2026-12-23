@@ -1,0 +1,17 @@
+{
+ "locked": "2026-12-23, before any held-out score was computed",
+ "files": {
+  "data/models/labels.csv": {
+   "sha256": "cc83b92190a4a3c9ace6ae061e1c0f46eff2c909b32fc7c6c3d503bb9bfb2fc8",
+   "tip": "John Azer, by hand, from 15 cm NOAA aerial photos (145 cells; the 5 with no NOAA photo are Unsure). His file: 0b13f85a2ffbc0ef12c513e2797e5392414755749ca9e176cf6d588f3cd135b7",
+   "heldout": "Claude Opus 5.6, from the Sentinel-2 pictures. All 550 of its labels: ba5daf52c91c545a85c3632ce072dd3ac8d1bb78d8e5803a7b3fdcd2f96986ef"
+  },
+  "data/models/labels_second.csv": {
+   "sha256": "3b5d0cb48a89970eb234c46859fc7a858a2ccc3a3b0c3abc9cf9570833cfe4c4",
+   "heldout": "Claude Opus 5.5, from the Sentinel-2 pictures. All 550 of its labels: 7dd07a5b201ed0b8d858f2be47b33054fb3b22a456dae2b10ee1ea727c1ba7db"
+  }
+ },
+ "not_used": {
+  "John's first round, all 550 cells from the Sentinel-2 pictures": "f718e80236017ecce413f118e08eec26bda668b694ed56b057038d993e127fe8"
+ }
+}

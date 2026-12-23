@@ -18,7 +18,7 @@ def files(root):
     missing = [p for p in out if not (root / p).exists()]
     if missing:
         raise SystemExit(f"Stopped: {len(missing)} files are missing, first: {missing[0]}")
-    return out + [p for p in ("data/models/labels.csv",) if (root / p).exists()]
+    return out + [p for p in ("data/models/labels.csv", "data/models/labels_second.csv") if (root / p).exists()]
 
 
 def main(dest, root=Path(".")):

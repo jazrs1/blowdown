@@ -1,13 +1,15 @@
-"""The single held-out scoring pass (docs/models/design.md section 7 and Amendment 1).
+"""The single held-out scoring pass (docs/models/design.md section 7, Amendments 1 and 2).
 
   python scripts/score_heldout.py --check   test every precondition; prints no score and nothing about the labels
   python scripts/score_heldout.py --run     run the pass, once, and write docs/models/heldout_scores.json
 
 Each cell's scores also go to data/models/heldout_cells.csv (not in git), so a later question doesn't need a second pass.
 
-Put John's file at data/models/labels.csv (columns id, label, labeled_at, as the labeling page writes it). The pass stops,
-without scoring, if a label is missing, an id or label is unknown, the key or any frozen model has changed, the scoring code
-has uncommitted edits, a score is NaN, or the output file already exists.
+Two label files go in data/models/ (columns id, label, labeled_at). docs/models/labels.json holds their hashes and says who labeled what:
+  labels.csv         all 550 cells: John's labels in the aerial tip (primary), Claude Opus 5.6's in the held-out block
+  labels_second.csv  the 400 held-out cells again, by Claude Opus 5.5
+The pass stops, without scoring, if a label is missing, an id or label is unknown, a label file, the key or any frozen model
+has changed, the scoring code has uncommitted edits, a score is NaN, or the output file already exists.
 
 Where the design leaves a detail open, docs/models/scoring.md says what this script does. Settle those before scoring."""
 import argparse
@@ -23,8 +25,9 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 import frozen as Z
 
-LABELS, OUT, CELLS = "data/models/labels.csv", "docs/models/heldout_scores.json", "data/models/heldout_cells.csv"
-REGIONS, DOMAINS = ("heldout", "tip"), ("upland", "wetland")
+LABELS, SECOND, LABEL_INFO = "data/models/labels.csv", "data/models/labels_second.csv", "docs/models/labels.json"
+OUT, CELLS = "docs/models/heldout_scores.json", "data/models/heldout_cells.csv"
+REGIONS, DOMAINS = ("tip", "heldout"), ("upland", "wetland")   # the tip is primary (Amendment 2)
 TILE_M, N_BOOT, BOOT_SEED = 2000.0, 2000, 2026
 CONTRASTS = (("E", "C"), ("E", "D"), ("C", "A"), ("D", "B"), ("C", "D"), ("A", "B"))
 KINDS = ("GBM", "U-Net")
@@ -64,24 +67,33 @@ def ci(v):
 
 
 # ---- inputs
-def read_rows(root):
-    key = list(csv.DictReader(open(root / Z.KEY, newline="")))
-    if not (root / LABELS).exists():
-        raise SystemExit(f"Stopped: {LABELS} is missing. Download it from the labeling page.")
+def read_labels(root, path, ids):
+    """{id: label} for exactly these ids, from a file that matches its committed hash."""
+    if not (root / path).exists():
+        raise SystemExit(f"Stopped: {path} is missing")
     labels = {}
-    for r in csv.DictReader(open(root / LABELS, newline="", encoding="utf-8-sig")):
+    for r in csv.DictReader(open(root / path, newline="", encoding="utf-8-sig")):
         if r["label"] not in ("damaged", "intact", "unsure"):
             raise SystemExit(f"Stopped: unknown label '{r['label']}' for cell {r['id']}")
         if r["id"] in labels:
-            raise SystemExit(f"Stopped: cell {r['id']} appears twice in {LABELS}")
+            raise SystemExit(f"Stopped: cell {r['id']} appears twice in {path}")
         labels[r["id"]] = r["label"]
-    ids = {r["id"] for r in key}
     if set(labels) - ids:
-        raise SystemExit(f"Stopped: {len(set(labels) - ids)} labeled ids are not in the key")
+        raise SystemExit(f"Stopped: {len(set(labels) - ids)} ids in {path} are not cells it should cover")
     if ids - set(labels):
-        raise SystemExit(f"Stopped: {len(ids - set(labels))} of {len(ids)} cells have no label yet")
+        raise SystemExit(f"Stopped: {len(ids - set(labels))} of {len(ids)} cells have no label yet in {path}")
+    if Z.sha256(root / path) != Z.load_json(root / LABEL_INFO)["files"][path]["sha256"]:
+        raise SystemExit(f"Stopped: {path} does not match its hash in {LABEL_INFO}, so it isn't the file that was locked")
+    return labels
+
+
+def read_rows(root):
+    """The key's rows with "label" (tip: John, held-out: Opus 5.6) and, in the held-out block, "label_second" (Opus 5.5)."""
+    key = list(csv.DictReader(open(root / Z.KEY, newline="")))
+    first = read_labels(root, LABELS, {r["id"] for r in key})
+    second = read_labels(root, SECOND, {r["id"] for r in key if r["region"] == "heldout"})
     for r in key:
-        r["label"] = labels[r["id"]]
+        r["label"], r["label_second"] = first[r["id"]], second.get(r["id"], "")
     return key
 
 
@@ -171,9 +183,9 @@ def pairs():
     return out + [("A", "B")] + [(f"v2 {k} {a}", f"v1 {k} {a}") for k in KINDS for a in Z.ARMS]
 
 
-def summarize(rows, S, seeds, thr, weights, east, north):
-    """One region and domain: every arm and contrast, unweighted (primary) and stratum-weighted (secondary)."""
-    lab = np.array([r["label"] for r in rows])
+def summarize(rows, S, seeds, thr, weights, east, north, labels="label"):
+    """One region and domain: every arm and contrast, unweighted and stratum-weighted."""
+    lab = np.array([r[labels] for r in rows])
     keep = lab != "unsure"
     y, mask = lab[keep] == "damaged", np.array([r["in_s2_mask"] == "1" for r in rows])[keep]
     out = {"n_damaged": int(y.sum()), "n_intact": int((~y).sum()), "n_unsure": int((~keep).sum())}
@@ -203,7 +215,7 @@ def run(root, head=None):
     import h5py
     rows, sample, n_files = check(root)
     thr = thresholds(root)
-    res = {"scored_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "commit": head, "labels_sha256": Z.sha256(root / LABELS),
+    res = {"scored_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "commit": head, "labels": Z.load_json(root / LABEL_INFO), "primary": "tip, unweighted",
            "key_sha256": Z.sha256(root / Z.KEY), "model_files_verified": n_files, "thresholds": thr,
            "bootstrap": {"tile_m": TILE_M, "resamples": N_BOOT, "seed": BOOT_SEED, "interval": "percentile 95%"}, "results": {}}
     cells = []
@@ -212,14 +224,17 @@ def run(root, head=None):
         with h5py.File(root / f"data/models/features_{reg}.h5", "r") as f:
             S, seeds = region_scores(f, sel, root)
             east, north = place(f, sel)
-        cells += [{**{k: r[k] for k in ("id", "region", "domain", "in_s2_mask", "label")}, **{k: float(s[j]) for k, s in S.items()},
+        cells += [{**{k: r[k] for k in ("id", "region", "domain", "in_s2_mask", "label", "label_second")}, **{k: float(s[j]) for k, s in S.items()},
                    **{f"{k} seed{i}": float(v[i, j]) for k, v in seeds.items() for i in Z.SEEDS}} for j, r in enumerate(sel)]
         for d in DOMAINS:
             i = np.array([r["domain"] == d for r in sel])
             sub = [r for r in sel if r["domain"] == d]
             st = [sample[f"{reg} {d} {'in' if r['in_s2_mask'] == '1' else 'out'}"] for r in sub]
-            res["results"][f"{reg} | {d}"] = summarize(sub, {k: s[i] for k, s in S.items()}, {k: s[:, i] for k, s in seeds.items()}, thr,
-                                                       np.array([q["frame_cells"] / q["drawn"] for q in st]), east[i], north[i])
+            args = (sub, {k: s[i] for k, s in S.items()}, {k: s[:, i] for k, s in seeds.items()}, thr,
+                    np.array([q["frame_cells"] / q["drawn"] for q in st]), east[i], north[i])
+            res["results"][f"{reg} | {d}"] = summarize(*args)
+            if reg == "heldout":
+                res["results"][f"{reg} | {d} | second labeler"] = summarize(*args, labels="label_second")
     with open(root / OUT, "x", encoding="utf8") as fh:   # "x": never overwrite an earlier pass
         json.dump(res, fh, indent=1)
     with open(root / CELLS, "w", newline="", encoding="utf8") as fh:
@@ -238,9 +253,9 @@ if __name__ == "__main__":
     head = commit(root)
     if args.check:
         rows, _, n = check(root)
-        print(f"Ready: {len(rows)} cells labeled, key hash matches, {n} model files match their hashes, both feature files line up with the key.")
+        print(f"Ready: {len(rows)} cells labeled, the key and both label files match their hashes, {n} model files match their hashes, both feature files line up with the key.")
     else:
         res = run(root, head)
         for k, v in res["results"].items():
             print(k, {a: r["auc"]["value"] for a, r in v.get("unweighted", {}).get("arms", {}).items()} or v["note"])
-        print(f"Wrote {OUT}. Next: python scripts/site_data.py, then update the Results text on the site.")
+        print(f"Wrote {OUT}. Next: docs/models/scoring.md, step 4.")

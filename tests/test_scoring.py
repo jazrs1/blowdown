@@ -25,6 +25,10 @@ def write(p, text):
     p.write_text(text, encoding="utf8")
 
 
+def lock(root):
+    write(root / S.LABEL_INFO, json.dumps({"files": {p: {"sha256": Z.sha256(root / p)} for p in (S.LABELS, S.SECOND)}}))
+
+
 @pytest.fixture(scope="module")
 def world(tmp_path_factory):
     """Fake region files, tiny LightGBM models, untrained U-Nets, a key and labels, with manifests in the real format."""
@@ -57,6 +61,8 @@ def world(tmp_path_factory):
     write(root / Z.KEY_SHA, Z.sha256(root / Z.KEY) + "  " + Z.KEY + "\n")
     write(root / "docs/models/labeling_sample.json", json.dumps(sample))
     write(root / S.LABELS, "id,label,labeled_at\n" + "".join(f"{r['id']},{'unsure' if i % 20 == 7 else 'damaged' if r['in_s2_mask'] else 'intact'},t\n" for i, r in enumerate(rows)))
+    write(root / S.SECOND, "id,label,labeled_at\n" + "".join(f"{r['id']},{'intact' if r['in_s2_mask'] else 'damaged'},t\n" for r in rows if r["region"] == "heldout"))
+    lock(root)
     for v in ("v1", "v2"):
         out, report = root / f"data/models/{v}", {}
         for a, base in LAYERS.items():
@@ -84,7 +90,9 @@ def world(tmp_path_factory):
 
 def test_pass_runs_once_and_is_complete(world):
     res = S.run(world, "test")
-    assert set(res["results"]) == {"heldout | upland", "heldout | wetland", "tip | upland", "tip | wetland"}
+    assert set(res["results"]) == {"heldout | upland", "heldout | wetland", "tip | upland", "tip | wetland",
+                                   "heldout | upland | second labeler", "heldout | wetland | second labeler"}
+    assert list(res["results"])[0].startswith("tip")
     r = res["results"]["heldout | upland"]
     assert set(r["unweighted"]["arms"]) == {"A", "A76", "B"} | {f"{v} {k} {a}" for v in ("v1", "v2") for k in S.KINDS for a in "CDE"}
     assert len(r["unweighted"]["contrasts"]) == 4 * 5 + 1 + 6
@@ -92,9 +100,12 @@ def test_pass_runs_once_and_is_complete(world):
     assert r["unweighted"]["arms"]["A76"]["auc"]["value"] > 0.8      # the one layer that carries the fake signal
     assert abs(r["unweighted"]["arms"]["B"]["auc"]["value"] - 0.5) < 0.25
     assert r["unweighted"]["s2_mask_agreement"]["share_same"] == {"value": 1.0, "ci95": [1.0, 1.0]}
+    second = res["results"]["heldout | upland | second labeler"]            # the fake second labeler says the opposite
+    assert second["n_unsure"] == 0 and second["unweighted"]["s2_mask_agreement"]["share_same"]["value"] == 0.0
+    assert second["unweighted"]["arms"]["A76"]["auc"]["value"] < 0.2
     assert {len(v) for s in r["per_seed"].values() for v in s.values()} == {5}
     cells = list(csv.DictReader(open(world / S.CELLS)))
-    assert len(cells) == 148 and len(cells[0]) == 5 + 15 + 12 * 5
+    assert len(cells) == 148 and len(cells[0]) == 6 + 15 + 12 * 5 and {c["label_second"] for c in cells if c["region"] == "tip"} == {""}
     y = np.array([c["label"] == "damaged" for c in cells if c["region"] == "heldout" and c["domain"] == "upland" and c["label"] != "unsure"])
     s = np.array([float(c["A76"]) for c in cells if c["region"] == "heldout" and c["domain"] == "upland" and c["label"] != "unsure"])
     assert round(S.auc_many(s, y, np.ones((1, y.size)))[0], 4) == r["unweighted"]["arms"]["A76"]["auc"]["value"]
@@ -106,13 +117,21 @@ def test_pass_runs_once_and_is_complete(world):
 def test_stops_on_missing_or_bad_labels(world):
     p, good = world / S.LABELS, (world / S.LABELS).read_text()
     for text, msg in ((good.rsplit("\n", 2)[0] + "\n", "no label yet"), (good.replace("damaged", "dmg", 1), "unknown label"),
-                      (good + "ffffffff,intact,t\n", "not in the key"), (good + good.splitlines()[1] + "\n", "appears twice")):
+                      (good + "ffffffff,intact,t\n", "not cells it should cover"), (good + good.splitlines()[1] + "\n", "appears twice")):
         p.write_text(text)
         with pytest.raises(SystemExit, match=msg):
             S.check(world)
-    p.write_text("\ufeff" + good, encoding="utf8")   # as Excel saves it
-    S.check(world)
+    p.write_text(good.replace("damaged", "intact", 1))   # a valid file, but not the one that was locked
+    with pytest.raises(SystemExit, match="isn't the file that was locked"):
+        S.check(world)
     p.write_text(good)
+    q, second = world / S.SECOND, (world / S.SECOND).read_text()
+    tip = next(r["id"] for r in csv.DictReader(open(world / Z.KEY)) if r["region"] == "tip")
+    q.write_text(second + f"{tip},intact,t\n")          # the second labeler has no say in the tip
+    with pytest.raises(SystemExit, match="not cells it should cover"):
+        S.check(world)
+    q.write_text(second)
+    S.check(world)
 
 
 def test_stops_when_key_or_model_changed(world):
