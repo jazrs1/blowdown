@@ -15,9 +15,8 @@ sys.path.insert(0, str(REPO / "scripts"))
 load = lambda p: json.loads((REPO / p).read_text(encoding="utf8"))
 
 
-@pytest.mark.skipif((REPO / "docs/models/heldout_scores.json").exists(), reason="the held-out area was unsealed by the scoring pass")
 @pytest.mark.parametrize("name", ["nisar_hv.png", "s1_vh.png", "s2_ndvi.png", "damage.png", "s2_before.jpg", "s2_after.jpg"])
-def test_sealed_areas_are_blank(name):
+def test_unmapped_test_areas_are_blank(name):   # until site_layers.py is changed to draw them (scoring.md, step 6)
     meta = load("site/data/layers.json")
     (south, west), (north, east) = meta["bounds"]
     im = Image.open(DATA / name)

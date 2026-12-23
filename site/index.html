@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <title>Hurricane blowdown from satellite radar — John Azer</title>
-<meta name="description" content="Can NASA's new NISAR L-band radar map the forest Hurricane Isaias knocked down in October 2026, and does it do better than Sentinel-1? A pre-registered comparison, with the held-out test still sealed.">
+<meta name="description" content="Can NASA's new NISAR L-band radar map the forest Hurricane Isaias knocked down in October 2026, and does it do better than Sentinel-1? A pre-registered comparison, scored once: upland damage mapped well, wetland poorly, and no clear winner between the radars.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,380;6..72,500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -15,7 +15,7 @@
 <body>
 <div class="wrap site-head">
   <span class="label">blowdown.johnazer.com</span>
-  <span class="label">John Azer, November 2026 &middot; also <a href="https://hurricane.johnazer.com">hurricane.johnazer.com</a></span>
+  <span class="label">John Azer, December 2026 &middot; also <a href="https://hurricane.johnazer.com">hurricane.johnazer.com</a></span>
 </div>
 
 <nav class="bar" aria-label="Sections">
@@ -36,19 +36,19 @@
 <main>
 <header class="wrap hero" id="top">
   <h1>Can NASA's new NISAR radar map the forest Hurricane Isaias knocked down?</h1>
-  <p class="standfirst">A comparison of NISAR's L-band radar with Europe's Sentinel-1 over the pine and bottomland forest of the western Florida Panhandle and south Alabama, in the weeks after the October 2026 landfall. The test was fixed in writing before any model saw the held-out area, and that area stays sealed until it has been labeled by hand.</p>
+  <p class="standfirst">A comparison of NISAR's L-band radar with Europe's Sentinel-1 over the pine and bottomland forest of the western Florida Panhandle and south Alabama, in the weeks after the October 2026 landfall. The test areas were sealed before any model was trained, and they were scored once, in December 2026.</p>
 
   <dl class="finding">
     <div class="is-storm"><dt>NISAR telling damaged forest from intact, across the storm</dt><dd>0.82</dd></div>
     <div><dt>The same test over two windows with no storm</dt><dd>0.57&ndash;0.58</dd></div>
-    <div><dt>The final test. 550 cells are still to be labeled by hand</dt><dd>Sealed</dd></div>
+    <div><dt>The final test: six neural networks on hand-labeled upland forest. In wetland they scored 0.65&ndash;0.74</dt><dd>0.88&ndash;0.96</dd></div>
   </dl>
   <p class="note auc-key">Scores are AUC, which measures how well a layer separates damaged from intact forest; 0.5 is no better than chance and 1.0 is perfect.</p>
 
   <ul class="points">
     <li><a href="#storm">The storm</a><span>NISAR's change across the storm picks out damaged forest, and still does on upland forest (0.72), where floodwater can't pool.</span></li>
     <li><a href="#water">Trees or water</a><span>On upland forest the signal barely fades over 12 days, like downed trees; in woody wetland it grows, which floodwater could also cause.</span></li>
-    <li><a href="#results">Both radars</a><span>On validation tiles, NISAR and Sentinel-1 together beat either alone (0.82 against 0.76 to 0.80). In the <a href="#storm">date-matched comparison</a>, NISAR track 76 edged Sentinel-1 at 100 m (0.84 against 0.80).</span></li>
+    <li><a href="#results">NISAR or Sentinel-1</a><span>Too close to call. In the final test, no difference between the two radars was larger than its margin of error, and using both together gave no clear gain.</span></li>
     <li><a href="#wind">The wind</a><span>The worst damage is a narrow swath 40 to 80 km west of the track, and the peak gusts arrived before the center passed.</span></li>
   </ul>
 </header>
@@ -79,7 +79,7 @@
     <div id="map" role="region" aria-label="Map of radar and optical change over the study area"></div>
   </div>
   <div class="wrap">
-    <details><summary>How to read the layers</summary><p class="note">The map opens on the Sentinel-2 damage mask (violet). Radar differences are after minus before in decibels, scaled from &minus;2 dB (blue) to +2 dB (red), with each layer's forest-wide median removed; red means brighter after the storm. NDVI runs from &minus;0.25 (brown, greenness lost) to +0.25. Forest only, about 64 m pixels. The hatched blocks are the held-out area and the aerial strip, left blank until scoring. In the before/after view, many open fields outside the band turn from green to tan: that is the autumn harvest, not the storm, since cropland NDVI fell by about the same amount over the same weeks of 2025 (&minus;0.18 in 2026, &minus;0.19 in 2025; Sentinel-2 with <a href="https://www.mrlc.gov/data">NLCD 2025</a> classes), while forest outside the band barely changed.</p></details>
+    <details><summary>How to read the layers</summary><p class="note">The map opens on the Sentinel-2 damage mask (violet). Radar differences are after minus before in decibels, scaled from &minus;2 dB (blue) to +2 dB (red), with each layer's forest-wide median removed; red means brighter after the storm. NDVI runs from &minus;0.25 (brown, greenness lost) to +0.25. Forest only, about 64 m pixels. The hatched blocks are the two test areas. They were left blank while the test was sealed and have not been mapped yet. In the before/after view, many open fields outside the band turn from green to tan: that is the autumn harvest, not the storm, since cropland NDVI fell by about the same amount over the same weeks of 2025 (&minus;0.18 in 2026, &minus;0.19 in 2025; Sentinel-2 with <a href="https://www.mrlc.gov/data">NLCD 2025</a> classes), while forest outside the band barely changed.</p></details>
     <details><summary>Where the images come from</summary><p class="note">NISAR HV is the mean of an ascending and a descending track; Sentinel-1 VH is the mean of two ascending orbits, using October images only so its timing matches NISAR's. Sentinel-2 true color is a cloud-masked median of 1 September to 8 October and of 11 October to 9 November. Basemap: OpenFreeMap Positron (&copy; OpenMapTiles, data &copy; OpenStreetMap contributors), with land-use and land-cover shading removed; if it can't load, county lines from the US Census and town names stand in. The map shows the original study area west of the track only; the area east of the track, mapped for the wind section, is not on it.</p></details>
   </div>
 </section>
@@ -98,7 +98,7 @@
     <h2>The question</h2>
     <p class="lead">NISAR, the NASA and ISRO radar satellite launched in 2025, sees the ground at L-band, a wavelength of about 24 cm. That is long enough to pass through leaves and scatter off trunks and large branches, which is what changes when a stand is knocked down. Sentinel-1 works at C-band, about 5.5 cm, and mostly sees the canopy surface.</p>
     <p>So the question is plain: does NISAR's before-and-after change map the blowdown better than Sentinel-1's, and at what resolution? Radar sees through cloud and works at night, so if it works it can map damage days after a storm, when optical satellites are still blind.</p>
-    <p>The reference is a provisional damage mask from Sentinel-2 optical imagery. A 20 km stretch of the damage band and the strip under NOAA's aerial survey are held out: nothing in them has been used to build, tune or check any model, and they will be scored once, against labels drawn by hand.</p>
+    <p>The reference is a provisional damage mask from Sentinel-2 optical imagery. A 20 km stretch of the damage band and the strip under NOAA's aerial survey were held out: nothing in them was used to train or tune any model, and they were scored once. The aerial strip was labeled by hand and is the main result. The 20 km stretch was labeled by an AI model and is a second check.</p>
   </section>
 
 <section id="storm">
@@ -139,19 +139,26 @@
 
 <section id="results">
     <h2>Results</h2>
-    <p class="lead">The final scores aren't in yet. 550 cells, 400 in the held-out stretch and 150 under the NOAA aerial survey, are waiting to be labeled by hand from before-and-after imagery. The scores will be filled in once, all of them, including any that go against NISAR.</p>
-    <p>Five ways of mapping the damage are compared on a sealed 20 km stretch of the band: simple thresholds on NISAR (A) and Sentinel-1 (B), and models trained on NISAR alone (C), Sentinel-1 alone (D), and both (E). The models come in two versions: v1 as first designed, and v2 after a documented change to the training labels (see Methods). All were frozen and their files hashed before scoring.</p>
-    <p>Until then, the only scores are on validation tiles inside the training region, and they measure agreement with the Sentinel-2 mask, not with hand labels. The table uses the cut that mirrors the held-out sample: inside the band, damaged forest against all other forest. The v2 models were tuned on that same cut, so their numbers are somewhat optimistic.</p>
-    <div class="scroll rise" id="results-table"><p>The scores are in <a href="https://github.com/jazrs1/blowdown/blob/main/docs/models/val_compare.json">val_compare.json</a>.</p></div>
+    <p class="lead">The neural networks found downed upland forest well. Every method did much worse in wetland, and NISAR against Sentinel-1 was too close to call. The final test was scored once, on 23 December 2026, and every score is below.</p>
+    <p>Five ways of mapping the damage are compared: simple thresholds on NISAR (A) and Sentinel-1 (B), and models trained on NISAR alone (C), Sentinel-1 alone (D), and both (E). The models come in two versions, v1 as first designed and v2 after a documented change to the training labels (see Methods). All were frozen and their files hashed before scoring.</p>
+    <div class="scroll rise" id="results-table"><p>The scores are in <a href="https://github.com/jazrs1/blowdown/blob/main/docs/models/heldout_scores.json">heldout_scores.json</a>.</p></div>
+    <h3>How sure is this?</h3>
+    <p>Not very, on the details. The test is 150 squares, 30 m wide, at the southern end of the damage band. 31 were labeled damaged (17 upland, 14 wetland), 101 intact and 18 unsure. Unsure squares are left out, and they include 5 with no aerial photo. That is few enough that most intervals are wide. No method was named as the main one beforehand, so the highest score should not be quoted alone.</p>
+    <p>The hand labels are also noisy: relabeling 40 squares gave the same answer on 29 (kappa 0.44; see Methods).</p>
+    <h3>The larger test, labeled by an AI model</h3>
+    <p>The same methods were scored on 400 cells in the sealed 20 km stretch, labeled from Sentinel-2 pictures by Claude Opus 5.6, an AI model, and again with labels from Claude Opus 5.5. There the neural networks scored 0.77 to 0.93, and wetland looked much better than in the hand-labeled test. Those numbers deserve less trust. The models were trained on a mask made from the same kind of imagery, and the two labelers often disagreed: in upland forest one marked 68 cells damaged and the other 20.</p>
+    <div id="results-more"></div>
 </section>
 
 <section id="methods">
     <h2>Methods and honesty notes</h2>
     <ol class="method">
-      <li><div><h3>The reference is optical and provisional</h3><p>The damage mask comes from Sentinel-2 greenness and burn-ratio change against the same weeks of 2025, with clearcuts and salvage flagged out. There is no field or aerial truth inside the damage band yet, and the hand labels are drawn from the same Sentinel-2 imagery, so agreement with them is partly agreement with Sentinel-2.</p></div></li>
+      <li><div><h3>The reference is optical and provisional</h3><p>The damage mask comes from Sentinel-2 greenness and burn-ratio change against the same weeks of 2025, with clearcuts and salvage flagged out. The hand labels come from NOAA aerial photos instead, so they are a separate check. In the final test the mask matched them on 74 percent of upland squares and 61 percent of wetland ones. The labels on the 20 km stretch come from Sentinel-2 pictures, so agreement with those is partly agreement with Sentinel-2.</p></div></li>
       <li><div><h3>The mask sees stands, not single trees</h3><p>The damage mask detects stand-level damage: a 10 m pixel has to lose greenness and burn ratio well beyond the same weeks of 2025. Scattered single trees down along roads and power lines, such as those NWS Mobile reported in Covington County, Alabama, may not show up in it.</p></div></li>
-      <li><div><h3>Validation scores were inflated</h3><p>The first models scored 0.97 to 0.9996 AUC on validation tiles, but the training labels pitted clear damage against clean intact forest and left out the cells in between. On the cut that mirrors the held-out sample, inside the band, damage against all other forest, they scored 0.63 to 0.78, and the simple thresholds 0.55 to 0.61. That check used slightly more cells than the table above, so its numbers differ a little.</p></div></li>
-      <li><div><h3>Amendment 1 changed only the labels</h3><p>About 93 to 95 percent of the out-of-mask cells in the hand-label sample were cell types the first models never saw. Before any model was scored on the held-out area and before labeling began, a written amendment added v2 models trained on every forest cell. v1 stays frozen; both will be scored side by side.</p></div></li>
+      <li><div><h3>Validation scores were inflated</h3><p>The first models scored 0.97 to 0.9996 AUC on validation tiles, but the training labels pitted clear damage against clean intact forest and left out the cells in between. On the cut that mirrors the held-out sample, inside the band, damage against all other forest, they scored 0.63 to 0.78, and the simple thresholds 0.55 to 0.61. That check used the Sentinel-2 mask as its reference, not hand labels.</p></div></li>
+      <li><div><h3>Amendment 1 changed only the labels</h3><p>About 93 to 95 percent of the out-of-mask cells in the hand-label sample were cell types the first models never saw. Before any model was scored on the held-out area and before labeling began, a written amendment added v2 models trained on every forest cell. v1 stayed frozen, and both were scored side by side.</p></div></li>
+      <li><div><h3>Amendment 2 changed the test, before scoring</h3><p>The plan was to label 550 cells by hand from Sentinel-2 pictures. At 10 m per pixel, a cell is 3 by 3 pixels, and most were too ambiguous to judge, so that first round was set aside. A second written amendment made the 150 cells under NOAA's 15 cm aerial photos the main result and gave the other 400 to an AI labeler. No score on either test area had been computed yet.</p></div></li>
+      <li><div><h3>The hand labels are noisy</h3><p>One person labeled the squares, at about 2 seconds each. Relabeling 40 of them without seeing the first answers gave the same answer on 29, a Cohen's kappa of 0.44 (95% interval 0.18 to 0.69), where 0 is chance and 1 is perfect. That was below the 0.6 set beforehand, and the decision to go ahead with the first answers was made before scoring. Noise like this pulls scores down and can hide real differences.</p></div></li>
       <li><div><h3>Processor versions are flagged</h3><p>NISAR's newest scene (29 October) comes from a newer processor and sits about 0.6 dB lower in HV and 1 dB in HH. The 2025 no-storm scenes come from an older one and sit about 2 dB lower in HV. Each layer's forest-wide median is removed, which takes out uniform offsets but not uneven ones.</p></div></li>
       <li><div><h3>Not verified</h3><p>The Jay gust against raw FAWN data (the public file has no gusts); the location and data of the Oriole Beach StickNet; why the worst damage fell west of the track; floodwater against structure in woody wetland; and the size of the selection advantage v2 gained by being tuned on the in-band cut.</p></div></li>
     </ol>

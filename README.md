@@ -2,26 +2,47 @@
 
 Can satellite radar map forest blown down by a hurricane? This project compares NASA–ISRO NISAR L-band radar (GCOV) with
 Sentinel-1 C-band radar over the forest Hurricane Isaias knocked down in October 2026 in Alabama and the Florida Panhandle (lon −87.60 to −86.60,
-lat 30.40 to 31.80). A Sentinel-2 optical damage mask is the provisional reference, and the final scoring uses hand
-labels on a held-out block.
+lat 30.40 to 31.80). A Sentinel-2 optical damage mask is the provisional reference, and the final test used
+hand labels from aerial photos.
 
 - **Site:** [blowdown.johnazer.com](https://blowdown.johnazer.com): the write-up and an interactive map of the damage
   mask and radar layers. The source is in [`site/`](site/), and deployment notes are in [`site/DEPLOY.md`](site/DEPLOY.md).
 - **Companion project:** [hurricane.johnazer.com](https://hurricane.johnazer.com).
 
-## Held-out block: sealed until hand labeling is done
+## Result
 
-The held-out block (lat 31.14–31.32 plus a 2 km buffer) and the NOAA aerial-imagery tip are used only for the final
-score. Until hand labeling is done and the single scoring pass has run:
+The test areas were sealed before training and scored once, on 23 December 2026. Scores are AUC: 0.5 is chance, 1.0 is perfect.
 
-- No model, threshold or statistic is fit or tuned there.
-- Every analysis, figure and map made after the block was chosen (10 November 2026) leaves them masked. The site shows them
+| Method, on 150 hand-labeled squares | Upland | Wetland |
+|---|---|---|
+| NISAR threshold | 0.85 | 0.55 |
+| Sentinel-1 threshold | 0.71 | 0.58 |
+| Neural networks, NISAR (v1, v2) | 0.92, 0.96 | 0.74, 0.65 |
+| Neural networks, Sentinel-1 (v1, v2) | 0.88, 0.92 | 0.74, 0.72 |
+| Neural networks, both radars (v1, v2) | 0.92, 0.95 | 0.68, 0.65 |
+
+- Downed upland forest was mapped well, wetland poorly. NISAR against Sentinel-1 is undecided: no AUC difference between them was larger
+  than its margin of error.
+- Only 31 squares were labeled damaged, so most intervals are wide. No method was named as the main one beforehand, so don't
+  quote the highest score alone.
+- The hand labels are noisy: relabeling 40 squares matched on 29 (kappa 0.44, below the 0.6 bar set beforehand).
+- A second test on 400 cells was labeled by Claude, an AI model, not by hand.
+
+Every score, interval and contrast is in [heldout_scores.json](docs/models/heldout_scores.json). Who labeled what is in
+[labels.json](docs/models/labels.json).
+
+## The test areas
+
+The held-out block (lat 31.14–31.32 plus a 2 km buffer) and the strip under NOAA's aerial photos were used only for the final score:
+
+- No model, threshold or statistic was fit or tuned there.
+- Every analysis, figure and map made after the block was chosen (10 November 2026) leaves them masked. The site still shows them
   hatched. The first reports, `docs/gate/` and `docs/pipeline/`, were made before that and cover the whole area; design.md
   section 8 lists the choices they informed.
 
-The labeling key (which cell is which) is not in this repository. Only its sha256 hash is, in
-`docs/models/labeling_key.sha256`. Neither are the hand labels or the frozen models. The models' hashes are in
-`docs/models/frozen_manifest*.json`, so the models can be checked against them before scoring.
+The labeling key (which cell is which) is not in this repository, only its sha256 hash, in `docs/models/labeling_key.sha256`.
+The label files and the frozen models aren't either. Their hashes are in `docs/models/labels.json` and
+`docs/models/frozen_manifest*.json`.
 
 ## Reports
 
@@ -65,7 +86,7 @@ the scripts' docstrings, not from a fresh end-to-end run:
 
 ### Cannot be regenerated
 
-These are kept locally, outside git, until the held-out scoring pass is done:
+These are kept locally, outside git:
 
 - `data/models/v1/` and `data/models/v2/`: the frozen models and thresholds.
 - `data/models/features_*.h5`, `split.npz`, `labels_v2.npz` and `data/regions_30.npz`: scripts can rebuild these, but the scoring
@@ -82,15 +103,17 @@ the scoring pass needs and checks the copy.
     pip install -r requirements.txt
     python -m pytest tests
 
-The tests check that the sealed areas are blank in every published map image, that the site's numbers match the reports, and
+The tests check that the test areas are blank in every published map image, that the site's numbers match the reports, and
 that the scoring pass works, on made-up data. They need none of the files above.
 
 ## Scoring
 
-[docs/models/scoring.md](docs/models/scoring.md) has the steps for the one scoring pass and the details the design left open.
+[docs/models/scoring.md](docs/models/scoring.md) has the rules the one scoring pass followed, and the details the design left open.
 
 ## Labeling
 
-`labeling/` is the offline labeling page (open `labeling/index.html` in a browser, no server needed). It shows only
+The hand labels in the final test came from a separate page with 15 cm aerial photos, not this one (design.md, Amendment 2).
+
+`labeling/` is the first, offline labeling page (open `labeling/index.html` in a browser, no server needed). It shows only
 random cell ids and images, nothing about where a cell is or whether it falls inside the damage mask. Labels are kept by the
 browser, so download `labels.csv` after each session. "Load labels.csv" brings them back, on this computer or another.

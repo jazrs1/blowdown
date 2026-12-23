@@ -2,7 +2,7 @@
 // basemap. That basemap (OpenFreeMap through MapLibre, about 1 MB and WebGL) is added last, and only as decoration.
 (function () {
   "use strict";
-  const DATA_VERSION = "2026-12-21";   // change when files in site/data change, so browsers drop their cached copies
+  const DATA_VERSION = "2026-12-23";   // change when files in site/data change, so browsers drop their cached copies
   const MAPLIBRE = [   // [url, integrity]; both pinned. MapLibre 6 is ES modules only, which the Leaflet plugin can't use.
     ["https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js", "sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF"],
     ["https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js", "sha384-tXYNKOHx4T02jMP7YYCtBxPIv1B5gaA5mcVPBzqMp6d7VzWzxJgI2aWF/nJLrQdS"]
@@ -143,7 +143,7 @@
     L.geoJSON(study, { pane: "held", interactive: false, style: { color: "#6A6456", weight: 1, dashArray: "3 3", fill: false } }).addTo(map);
     const sealed = L.geoJSON(held, {
       pane: "held", interactive: false, style: { color: "#6A6456", weight: 1, fillOpacity: 1, className: "sealed-area" },
-      onEachFeature: (f, l) => l.bindTooltip(f.properties.label.replace("out until ", "out\nuntil\n"), { permanent: true, direction: "center", className: "map-word sealed-word", pane: "marks" })
+      onEachFeature: (f, l) => l.bindTooltip(f.properties.label.replace(", ", ",\n"), { permanent: true, direction: "center", className: "map-word sealed-word", pane: "marks" })
     }).addTo(map);
     const svg = sealed.getLayers()[0]._path.ownerSVGElement;
     svg.insertAdjacentHTML("afterbegin", '<defs><pattern id="sealed-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#DCD9CF"/><rect width="1.6" height="7" fill="#C4C0B3"/></pattern></defs>');

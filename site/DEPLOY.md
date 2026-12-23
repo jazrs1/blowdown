@@ -33,7 +33,7 @@ Leaflet 1.9.4 is in `vendor/leaflet`, unmodified.
   2. Load MapLibre's `pmtiles` protocol plugin and point a style's vector source at `pmtiles://data/basemap.pmtiles`. A Protomaps "light" or "grayscale" basemap style, with its land-use layers removed the same way, fits the site.
   3. Change the attribution to "Protomaps © OpenStreetMap contributors".
 
-## Until the scoring pass
+## The hatched blocks
 
-The hatched blocks and blank pixels are deliberate, and `tests/test_site.py` checks them. After the pass,
-follow `docs/models/scoring.md`; step 6 covers the map.
+The hatched blocks and blank pixels are the two test areas, and `tests/test_site.py` checks that they are blank. The scoring pass is
+done, so they can be mapped now: `docs/models/scoring.md`, step 6.

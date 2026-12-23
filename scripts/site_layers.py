@@ -110,7 +110,7 @@ for nm in ("heldout_excl", "tip_excl"):
     rr, cc = np.nonzero(RG[nm]); x0, x1 = G.X0 + cc.min() * R, G.X0 + (cc.max() + 1) * R; y1, y0 = G.Y1 - rr.min() * R, G.Y1 - (rr.max() + 1) * R
     xs = np.r_[np.linspace(x0, x1, 20), np.full(20, x1), np.linspace(x1, x0, 20), np.full(20, x0)]; ys = np.r_[np.full(20, y0), np.linspace(y0, y1, 20), np.full(20, y1), np.linspace(y1, y0, 20)]
     lo, la = u2l.transform(xs, ys); hf.append({"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[round(a, 5), round(b, 5)] for a, b in zip(lo, la)]]},
-                                               "properties": {"label": "Held out until scoring", "which": "held-out block + 2 km" if nm == "heldout_excl" else "aerial tip + 2 km"}})
+                                               "properties": {"label": "Test area, not mapped", "which": "held-out block + 2 km" if nm == "heldout_excl" else "aerial tip + 2 km"}})
 json.dump({"type": "FeatureCollection", "features": hf}, open(f"{OUT}/heldout.geojson", "w"))
 xs = np.r_[np.linspace(ux[0], ux[1], 30), np.full(30, ux[1]), np.linspace(ux[1], ux[0], 30), np.full(30, ux[0])]; ys = np.r_[np.full(30, uy[0]), np.linspace(uy[0], uy[1], 30), np.full(30, uy[1]), np.linspace(uy[1], uy[0], 30)]
 lo, la = u2l.transform(xs, ys)

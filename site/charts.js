@@ -2,7 +2,7 @@
 // data/results.json, which scripts/site_data.py copies from the reports in docs/.
 (function () {
   "use strict";
-  const V = "?v=2026-12-21", $ = (s) => document.querySelector(s), INK = "#22201C", STORM = "#8C4A32", WET = "#2F5F73", UP = "#7D5F33", CALM = "#6A6456", CALM2 = "#A8A395";
+  const V = "?v=2026-12-23", $ = (s) => document.querySelector(s), INK = "#22201C", STORM = "#8C4A32", WET = "#2F5F73", UP = "#7D5F33", CALM = "#6A6456", CALM2 = "#A8A395";
   const f2 = (x) => x.toFixed(2), signed = (x) => (x < 0 ? "−" : "+") + Math.abs(x).toFixed(2), pct = (x) => (x * 100).toFixed(1) + "%";
   const getJSON = (n) => fetch(`data/${n}${V}`).then((r) => { if (!r.ok) throw new Error(n); return r.json(); });
 
@@ -119,21 +119,24 @@
     });
   }
 
-  // ---- results: validation now; the held-out columns are sealed until scripts/score_heldout.py has run
+  // ---- results: the final test on hand labels, then the F1 scores and the second test folded away
   function results(d) {
     const NOTE = { Threshold: "one layer, no training", "U-Net v2": "neural network, labels as amended", "U-Net v1": "neural network, first design", "GBM v2": "boosted trees, labels as amended", "GBM v1": "boosted trees, first design" };
-    const pos = (v) => Math.max(0, Math.min(100, (v - 0.5) / 0.4 * 100));
-    const score = (s) => `<div class="score" title="95% interval ${f2(s.ci95[0])} to ${f2(s.ci95[1])}"><b>${f2(s.auc)}</b><small class="ci">${f2(s.ci95[0])}–${f2(s.ci95[1])}</small><span class="range"><i style="left:${pos(s.ci95[0])}%;width:${pos(s.ci95[1]) - pos(s.ci95[0])}%"></i><u style="left:${pos(s.auc)}%"></u></span></div>`;
-    const heldCell = (m) => !m ? "none" : `<b>${f2(m.value)}</b>${m.ci95 ? ` <small>${f2(m.ci95[0])}–${f2(m.ci95[1])}</small>` : ""}`;
-    const head = d.scored ? ["Upland AUC", "Wetland AUC", "Upland F1", "Wetland F1"] : ["Upland, validation", "Wetland, validation", "Held-out test"];
-    let group = "", rows = "";
-    for (const r of d.rows) {
-      if (r.group !== group) { group = r.group; rows += `<tr class="group"><th colspan="${head.length + 1}" scope="rowgroup">${group} <small>${NOTE[group] || ""}</small></th></tr>`; }
-      rows += `<tr><td>${r.name}</td>` + (d.scored
-        ? ["auc", "f1"].flatMap((m) => ["upland", "wetland"].map((k) => `<td class="n">${heldCell(r.heldout[k] && r.heldout[k][m])}</td>`)).join("")
-        : ["upland", "wetland"].map((k) => `<td class="n">${score(r.validation[k])}</td>`).join("") + '<td><span class="seal" role="img" aria-label="Sealed until labeling is done"></span></td>') + "</tr>";
+    const LO = 0.3, pos = (v) => Math.max(0, Math.min(100, (v - LO) / (1 - LO) * 100)), span = (m) => `${f2(m.ci95[0])}–${f2(m.ci95[1])}`;
+    const bar = (m) => `<div class="score" title="95% interval ${span(m)}"><b>${f2(m.value)}</b><small class="ci">${span(m)}</small><span class="range"><s style="left:${pos(0.5)}%"></s><i style="left:${pos(m.ci95[0])}%;width:${pos(m.ci95[1]) - pos(m.ci95[0])}%"></i><u style="left:${pos(m.value)}%"></u></span></div>`;
+    const plain = (m) => `<b>${f2(m.value)}</b> <small>${span(m)}</small>`;
+    function grid(caption, head, cells) {
+      let group = "", rows = "";
+      for (const r of d.rows) {
+        if (r.group !== group) { group = r.group; rows += `<tr class="group"><th colspan="${head.length + 1}" scope="rowgroup">${group} <small>${NOTE[group] || ""}</small></th></tr>`; }
+        rows += `<tr><td>${r.name}</td>${cells(r).map((c) => `<td class="n">${c}</td>`).join("")}</tr>`;
+      }
+      return `<table><caption>${caption}</caption><thead><tr><th scope="col">Method</th>${head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`;
     }
-    $("#results-table").innerHTML = `<table><caption>${d.scored ? "The aerial test area, scored once against hand labels, with 95% intervals" : 'AUC on validation tiles, with 95% intervals<span class="wide">. The line runs from 0.5, chance, to 0.9</span>'}</caption><thead><tr><th scope="col">Method</th>${head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`;
+    const D = ["upland", "wetland"], fold = (title, t) => `<details><summary>${title}</summary><div class="scroll">${t}</div></details>`;
+    $("#results-table").innerHTML = grid('AUC against hand labels from aerial photos, with 95% intervals<span class="wide">. The line runs from 0.3 to 1.0, and the tick marks 0.5, chance</span>', ["Upland", "Wetland"], (r) => D.map((k) => bar(r.hand[k].auc)));
+    $("#results-more").innerHTML = [["5.6", "ai"], ["5.5", "ai_second"]].map(([v, t]) => fold(`Scores against Claude Opus ${v}'s labels, 400 cells`, grid(`AUC against labels by Claude Opus ${v}, an AI model, with 95% intervals`, ["Upland", "Wetland"], (r) => D.map((k) => plain(r[t][k].auc))))).join("")
+      + fold("F1 scores on the hand labels", grid("F1 for the damaged class at each method's frozen threshold, with 95% intervals", ["Upland", "Wetland"], (r) => D.map((k) => plain(r.hand[k].f1))));
   }
 
   getJSON("charts.json").then((d) => { controls(d.controls); persistence(d.persistence); wind(d.wind); })

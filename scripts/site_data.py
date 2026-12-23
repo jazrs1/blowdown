@@ -1,6 +1,6 @@
 """Numbers for the site's charts and results table, copied from the committed reports so that each one traces to a file:
   site/data/charts.json   from docs/site/site_numbers.json, docs/wind/wind.json and docs/wind/wind_both.json
-  site/data/results.json  from docs/models/val_compare.json, plus docs/models/heldout_scores.json once the scoring pass has run
+  site/data/results.json  from docs/models/heldout_scores.json, the one scoring pass
 Run after any of those change. tests/test_site.py fails if the site's copies are out of date."""
 import json
 from pathlib import Path
@@ -27,19 +27,13 @@ def charts():
 
 
 def results():
-    cuts = load("models/val_compare.json")["cuts"]
+    """The final test. hand: the aerial tip, John's labels (primary). ai, ai_second: the held-out block, Claude Opus 5.6's and 5.5's."""
+    held = load("models/heldout_scores.json")["results"]
     arms = [("A", "A: NISAR HV", "Threshold"), ("A76", "A76: NISAR HV, track 76 only", "Threshold"), ("B", "B: Sentinel-1 VH", "Threshold")]
     arms += [(f"{v} {k} {a}", f"{a}: {SENSOR[a]}", f"{k} {v}") for k in ("U-Net", "GBM") for v in ("v2", "v1") for a in "CDE"]
-    scored = DOC / "models/heldout_scores.json"
-    held = json.loads(scored.read_text(encoding="utf8"))["results"] if scored.exists() else None
-    rows = []
-    for key, name, group in arms:
-        r = {"key": key, "name": name, "group": group, "validation": {d: cuts[f"in-band | {d}"]["auc"][key] for d in ("upland", "wetland")}}
-        if held:
-            r["heldout"] = {d: (held[f"tip | {d}"].get("unweighted") or {"arms": {key: None}})["arms"][key]   # the primary result, John's hand labels (Amendment 2). None: only one class was labeled
-                            for d in ("upland", "wetland")}
-        rows.append(r)
-    return {"scored": bool(held), "rows": rows}
+    tests = {"hand": "tip | {}", "ai": "heldout | {}", "ai_second": "heldout | {} | second labeler"}
+    return {"rows": [{"key": key, "name": name, "group": group,
+                      **{t: {d: held[k.format(d)]["unweighted"]["arms"][key] for d in ("upland", "wetland")} for t, k in tests.items()}} for key, name, group in arms]}
 
 
 if __name__ == "__main__":

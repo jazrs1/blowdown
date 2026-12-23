@@ -192,6 +192,7 @@ tr.group small { color: var(--muted); font-weight: 380; font-size: 14.5px; }
 .range { position: relative; flex: 1; min-width: 70px; max-width: 170px; height: 14px; }
 .range::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; border-top: 1px solid var(--hair); }
 .range i { position: absolute; top: 6px; height: 3px; background: var(--rule); transform-origin: 0 50%; }
+.range s { position: absolute; top: 2px; height: 11px; border-left: 1px solid var(--muted); }
 .range u { position: absolute; top: 3px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--storm); }
 td .ci, caption .narrow { display: none; }
 .seal { display: block; height: 22px; min-width: 70px; border: 1px solid var(--rule); border-radius: 2px; background: repeating-linear-gradient(135deg, #C9C6BB 0 2px, #DCD9CF 2px 7px); }
