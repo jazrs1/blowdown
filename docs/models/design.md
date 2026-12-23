@@ -217,3 +217,9 @@ It was written after John labeled all 550 cells once and after two Claude models
 - The NAIP photos are from 2022 and 2023 for 109 of the 150 cells and from November 2017 for 41, mostly because the newer one was too dark to use. Trees cut or grown in between could look like storm damage or hide it.
 - The storm photos were taken in low sun and are dark. The page brightens every one by the same rule, and the original is one key away. Some squares are still in deep shadow.
 - John was shown six example pictures chosen by Claude in each round. The new ones come from the same photos, outside the squares he labels.
+
+## Note on Amendment 2, 2026-12-23
+
+Added after the scoring pass. It changes no label, score or rule.
+
+Amendment 2 says that Claude Opus 5.6 "did not open the labeling key". To be exact: earlier that day, scripts run by Claude Opus 5.6 to fetch and check the aerial photos did read the key file. They used only cell ids, regions and positions, and they printed only totals, so Claude was not shown any cell's id, forest type or mask value. Claude Opus 5.6's own labels had been locked the day before, on 2026-12-22.
