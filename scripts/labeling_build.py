@@ -10,6 +10,7 @@ Images: Sentinel-2 SR harmonized true colour (B4, B3, B2), SCL-masked medians, b
 the 30 m cell is outlined. Tip cells add the NOAA aerial mosaic (same collection as the gate) at 2 m over the same 1 km.
 Stages (cached): sample -> s2 pull per region (data/models/s2rgb_<region>.npz) -> aerial chips -> render -> page -> zip."""
 import csv, hashlib, io, json, os, sys, time, zipfile; sys.path.insert(0, "scripts")
+from frozen import check_labeling_key; KEY_HASH = check_labeling_key()   # stops if the committed key is missing or changed
 import h5py, numpy as np, ee
 from PIL import Image, ImageDraw, ImageFont
 from pyproj import Transformer
@@ -50,7 +51,7 @@ rows = list(csv.DictReader(open(KEY)))
 for r_ in rows:
     for k in ("row", "col", "show_order"): r_[k] = int(r_[k])
     for k in ("x", "y", "lon", "lat"): r_[k] = float(r_[k])
-open("docs/models/labeling_key.sha256", "w").write(hashlib.sha256(open(KEY, "rb").read()).hexdigest() + "  data/models/labeling_key.csv\n")
+if KEY_HASH is None: open("docs/models/labeling_key.sha256", "w").write(hashlib.sha256(open(KEY, "rb").read()).hexdigest() + "  data/models/labeling_key.csv\n")
 # ---- 2. S2 true colour per region at 10 m (bbox of the sampled cells + 600 m)
 def s2rgb(a, b):
     def m(i):

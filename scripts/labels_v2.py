@@ -3,6 +3,7 @@ region: 1 = Sentinel-2 damage cell (damage share >= 0.5), 0 = any other forest c
 region, or flagged (any 10 m clearcut/salvage-flag pixel, or clearing after 10-29 as in features.py). No edge dropping.
 Writes data/models/labels_v2.npz and docs/models/labels_v2.json."""
 import json, sys; sys.path.insert(0, "scripts")
+from frozen import refuse_overwrite; refuse_overwrite("data/models/labels_v2.npz")
 import h5py, numpy as np
 RG = np.load("data/regions_30.npz"); E = np.load("data/controls_ee_30.npz")
 f = h5py.File("data/models/features_train.h5", "r"); train = f["train"][()]; forest = RG["forest"] & train

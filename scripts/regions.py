@@ -18,6 +18,7 @@ Held-out rule (design.md): slide a 20 km northing window along the band in 1 km 
 Training region = analysis extent minus (held-out block + 2 km) minus (tip rectangle + 2 km).
 Writes data/regions_30.npz, docs/models/regions.json, docs/models/fig_regions.png (band outline and blocks only)."""
 import json, sys; sys.path.insert(0, "scripts")
+from frozen import refuse_overwrite; refuse_overwrite("data/regions_30.npz")
 import numpy as np, matplotlib
 matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from pyproj import Transformer

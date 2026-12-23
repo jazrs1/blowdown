@@ -1,162 +1,198 @@
+// The map. Order of importance: the study data (Leaflet images and lines) never waits on, or fails with, the detailed
+// basemap. That basemap (OpenFreeMap through MapLibre, about 1 MB and WebGL) is added last, and only as decoration.
 (function () {
   "use strict";
-  var el = document.getElementById("map");
-  var statusEl = document.getElementById("map-status");
-  function status(msg) { statusEl.textContent = msg; statusEl.style.display = msg ? "block" : "none"; }
-  if (!window.L) { status("The map library did not load. The figures below do not depend on it."); return; }
+  const DATA_VERSION = "2026-12-23";   // change when files in site/data change, so browsers drop their cached copies
+  const MAPLIBRE = [   // [url, integrity]; both pinned. MapLibre 6 is ES modules only, which the Leaflet plugin can't use.
+    ["https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js", "sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF"],
+    ["https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js", "sha384-tXYNKOHx4T02jMP7YYCtBxPIv1B5gaA5mcVPBzqMp6d7VzWzxJgI2aWF/nJLrQdS"]
+  ];
+  const CREDIT = '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+  const RDBU = "linear-gradient(90deg,#2166ac,#92c5de,#f7f7f7,#f4a582,#b2182b)", BRBG = "linear-gradient(90deg,#8c510a,#dfc27d,#f5f5f5,#80cdc1,#01665e)";
+  const VIEWS = {
+    damage: { files: ["damage.png"], ramp: "var(--damage)", ends: [], text: "Forest that lost greenness and burn ratio after the storm, from Sentinel-2. The provisional reference." },
+    nisar: { files: ["nisar_hv.png"], ramp: RDBU, ends: ["−2 dB", "0", "+2 dB"], text: "NISAR HV, after minus before. Red means brighter after the storm." },
+    s1: { files: ["s1_vh.png"], ramp: RDBU, ends: ["−2 dB", "0", "+2 dB"], text: "Sentinel-1 VH, after minus before. Red means brighter after the storm." },
+    ndvi: { files: ["s2_ndvi.png"], ramp: BRBG, ends: ["−0.25", "0", "+0.25"], text: "Sentinel-2 NDVI, after minus before. Brown means greenness lost." },
+    compare: { files: ["s2_before.jpg", "s2_after.jpg"], text: "Sentinel-2 in true color: September to early October, then mid October to early November." }
+  };
+  const $ = (s) => document.querySelector(s), el = $("#map"), key = $("#key"), statusEl = $("#map-status");
+  const say = (msg, retry) => {
+    statusEl.textContent = msg;
+    if (retry) { const b = document.createElement("button"); b.type = "button"; b.textContent = "Try again"; b.onclick = retry; statusEl.append(" ", b); }
+  };
+  if (!window.L) { say("The map code did not load. Reloading the page usually fixes this."); return; }
 
-  var map = L.map(el, { zoomControl: true, scrollWheelZoom: false, attributionControl: true, minZoom: 7, maxZoom: 13, zoomSnap: 0.25, zoomDelta: 0.5 });
-  // Basemap: OpenFreeMap "Positron" vector style (no API key), drawn through maplibre-gl-leaflet under the overlays.
-  // The hosted style (data/basemap_style.json) drops park, land-use and land-cover fills, which drew a shade change along the
-  // Florida-Alabama line, and keeps roads, labels, water and boundaries, muted.
-  var OFM_ATTR = '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches, touch = matchMedia("(pointer: coarse)").matches;
+  const wide = () => matchMedia("(min-width: 900px)").matches;
+  const map = L.map(el, { zoomControl: false, scrollWheelZoom: false, dragging: !touch, minZoom: 7.5, maxZoom: 13, zoomSnap: 0.25, zoomDelta: 0.5 });
+  L.control.zoom({ position: "topright" }).addTo(map);
   map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
-  if (window.L.maplibreGL) {
-    // Muted copy of OpenFreeMap's Positron style, hosted with the site (built by scripts/basemap_style.py).
-    fetch("data/basemap_style.json?v=2026-11-11").then(function (r) { if (!r.ok) throw new Error("style " + r.status); return r.json(); })
-      .then(function (st) { L.maplibreGL({ style: st, attributionControl: { customAttribution: OFM_ATTR }, interactive: false }).addTo(map); })
-      .catch(function (e) { status("The basemap did not load (" + e.message + "); the data layers below still work."); });
-  } else {
-    status("The basemap library did not load; the data layers still work.");
+  map.on("focus", () => map.scrollWheelZoom.enable()).on("blur", () => map.scrollWheelZoom.disable());
+  // bottom to top: land, detailed basemap (tilePane, 200), county lines, imagery, change, sealed areas, track and stations
+  for (const [name, z] of [["land", 150], ["lines", 250], ["imagery", 380], ["change", 400], ["held", 450], ["marks", 500]]) map.createPane(name).style.zIndex = z;
+  const marks = L.svg({ pane: "marks" });
+
+  const getJSON = (name) => fetch(`data/${name}?v=${DATA_VERSION}`).then((r) => { if (!r.ok) throw new Error(name); return r.json(); });
+  const only = (g, kind) => ({ type: "FeatureCollection", features: g.features.filter((f) => f.properties.kind === kind) });
+
+  // ---- basemap
+  getJSON("basemap_lines.json").then((g) => {
+    L.geoJSON(only(g, "land"), { pane: "land", interactive: false, style: { stroke: false, fillColor: "#F4F4EF", fillOpacity: 1 } }).addTo(map);
+    L.geoJSON(only(g, "county"), { pane: "lines", interactive: false, style: { color: "#D6D2C6", weight: 1 } }).addTo(map);
+    L.geoJSON(only(g, "state"), { pane: "lines", interactive: false, style: { color: "#A8A395", weight: 1.4 } }).addTo(map);
+    for (const f of only(g, "place").features) {
+      const [lng, lat] = f.geometry.coordinates;
+      const west = f.properties.name === "Pensacola" || f.properties.name === "Monroeville";
+      L.tooltip({ permanent: true, direction: west ? "left" : "right", offset: [west ? -10 : 10, 0], className: "map-word place", interactive: false, pane: "marks" }).setLatLng([lat, lng]).setContent(f.properties.name).addTo(map);
+    }
+  }).catch(() => {});   // the study data still draws on a plain background
+
+  const script = ([src, integrity]) => new Promise((ok, no) => {
+    const s = document.createElement("script");
+    Object.assign(s, { src, integrity, crossOrigin: "anonymous", onload: ok, onerror: no }); document.head.append(s);
+  });
+  async function detailedBasemap() {
+    if (!document.createElement("canvas").getContext("webgl2")) return;
+    const style = await getJSON("basemap_style.json");
+    for (const s of MAPLIBRE) await script(s);
+    const layer = L.maplibreGL({ style, attributionControl: { customAttribution: CREDIT }, interactive: false });
+    layer.addTo(map);
+    layer.getMaplibreMap().once("idle", () => {   // "idle" also fires when every tile failed, so look for a drawn one
+      if (layer.getMaplibreMap().queryRenderedFeatures().length) el.classList.add("detailed"); else map.removeLayer(layer);
+    });
   }
 
-  map.on("focus", function () { map.scrollWheelZoom.enable(); });
-  map.on("blur", function () { map.scrollWheelZoom.disable(); });
+  // ---- study data
+  let bounds, view = "damage", shown = [], seq = 0;
+  const overlays = {}, extras = {};
+  function overlay(file, shade) {
+    const id = file + (shade ? "+" : "");
+    return overlays[id] = overlays[id] || L.imageOverlay(`data/${file}?v=${DATA_VERSION}`, bounds, { pane: /jpg$/.test(file) ? "imagery" : "change", opacity: 0, className: "ov" + (shade ? " ov-shade" : ""), zIndex: shade ? 2 : 1 });
+  }
+  function load(o) {   // resolves once the picture is decoded; a failed one is forgotten, so choosing it again retries
+    o._ready = o._ready || new Promise((ok, no) => o.once("load", ok).once("error", no)).catch((e) => { o._ready = null; map.removeLayer(o); for (const k in overlays) if (overlays[k] === o) delete overlays[k]; throw e; });
+    o.addTo(map); return o._ready;
+  }
+  const hide = (o) => { o.setOpacity(0); setTimeout(() => { if (!o.options.opacity) map.removeLayer(o); }, still ? 0 : 460); };
 
-  map.createPane("imagery"); map.getPane("imagery").style.zIndex = 380;
-  map.createPane("change"); map.getPane("change").style.zIndex = 400;
-  map.createPane("held"); map.getPane("held").style.zIndex = 450;
-
-  window.__blowdownMap = map;   // exposed for automated alignment checks only
-  var layers = {};
-  // Before/after divider: a line with "Before" / "After" labels and a grip, draggable on the map (pointer events; the
-  // slider below stays the keyboard control and moves with it).
-  var splitLine = L.DomUtil.create("div", "split-line", el);
-  splitLine.innerHTML = '<span class="split-tag split-before">Before</span><span class="split-tag split-after">After</span><span class="split-grip" aria-hidden="true"></span>';
-  splitLine.setAttribute("title", "Drag to compare before and after");
-  L.DomEvent.disableClickPropagation(splitLine); L.DomEvent.disableScrollPropagation(splitLine);
-
-  function getJSON(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(url); return r.json(); }); }
-
-  Promise.all([getJSON("data/layers.json"), getJSON("data/track.geojson"), getJSON("data/stations.geojson"),
-               getJSON("data/heldout.geojson"), getJSON("data/study.geojson")]).then(function (res) {
-    var meta = res[0], track = res[1], stations = res[2], held = res[3], study = res[4];
-    var b = L.latLngBounds(meta.bounds);
-    map.fitBounds(b, { padding: [4, 4] });
-    var vq = /[?&]view=([-0-9.]+),([-0-9.]+),([0-9.]+)/.exec(location.search);   // ?view=lat,lon,zoom (used for alignment checks)
-    if (vq) map.setView([+vq[1], +vq[2]], +vq[3], { animate: false });
-    map.setMaxBounds(b.pad(0.6));
-
-    // A failed overlay shows a transparent pixel (no broken-image icon) and a message under the map instead of failing silently.
-    var DATA_VERSION = "2026-11-11";   // bump when site/data images are regenerated, so browsers don't show stale cached copies
-    var BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
-    function img(name, pane, opacity) {
-      var o = L.imageOverlay("data/" + name + "?v=" + DATA_VERSION, b, { pane: pane, opacity: opacity, interactive: false, className: "ov-" + name.split(".")[0], errorOverlayUrl: BLANK });
-      o.on("error", function () { status("A map layer (" + name + ") did not load. Reloading the page usually fixes this."); });
-      return o;
+  function drawKey(v) {
+    const q = VIEWS[v];
+    key.innerHTML = (v === "compare"
+      ? '<div class="slider-row"><span class="label">Before</span><input type="range" id="split" min="0" max="100" step="1" aria-label="Divider between the before and after images"><span class="label">After</span></div>'
+      : `<div class="key-ramp" style="background:${q.ramp}"></div><div class="key-ends label">${q.ends.map((e) => `<span>${e}</span>`).join("")}</div>`) + `<p class="key-text">${q.text}</p>`;
+    if (v === "compare") { const s = $("#split"); s.value = split; s.addEventListener("input", () => { split = +s.value; placeSplit(); }); }
+  }
+  async function show(v) {
+    const mine = ++seq, next = VIEWS[v].files.map((f) => overlay(f));
+    view = v; say(""); drawKey(v); key.classList.add("loading");
+    try { await Promise.all(next.map(load)); } catch (e) {
+      if (mine !== seq) return;
+      key.classList.remove("loading"); divider.hidden = true; shown.forEach(hide); shown = [];   // don't leave another layer under this one's key
+      say("That layer did not load.", () => show(v)); return;
     }
-    layers.nisar = img("nisar_hv.png", "change", 0.9);
-    layers.s1 = img("s1_vh.png", "change", 0.9);
-    layers.ndvi = img("s2_ndvi.png", "change", 0.9);
-    layers.damage = img("damage.png", "change", 0.9);
-    layers.before = img("s2_before.jpg", "imagery", 1);
-    layers.after = img("s2_after.jpg", "imagery", 1);
+    if (mine !== seq) { next.filter((o) => !shown.includes(o)).forEach((o) => map.removeLayer(o)); return; }
+    key.classList.remove("loading");
+    next.forEach((o) => o.addTo(map));   // an earlier, overtaken choice of the same view may have taken it off again
+    shown.filter((o) => !next.includes(o)).forEach(hide);
+    shown = next;
+    divider.hidden = v !== "compare"; el.classList.toggle("photo", v === "compare");
+    if (v === "compare") placeSplit();
+    requestAnimationFrame(() => { if (mine === seq) next.forEach((o) => o.setOpacity(v === "compare" ? 1 : 0.92)); });
+  }
+  function setExtra(name, on) {
+    if (name === "shade") {
+      const o = overlay("damage.png", true);
+      const box = $("[data-extra=shade]");
+      if (on) load(o).then(() => requestAnimationFrame(() => { if (box.checked) o.setOpacity(0.42); else hide(o); }), () => { box.checked = false; say("The damage mask did not load."); }); else hide(o);
+    } else if (on) extras[name].addTo(map); else map.removeLayer(extras[name]);
+  }
 
-    L.geoJSON(study, { style: { color: "#6E6859", weight: 1, dashArray: "3 3", fill: false }, interactive: false }).addTo(map);
+  // ---- before and after divider: drag it on the map, or use the slider in the panel
+  let split = 50, dragging = false;
+  const divider = L.DomUtil.create("div", "split-line", el);
+  divider.hidden = true;
+  divider.innerHTML = '<span class="split-tag split-before">Before</span><span class="split-tag split-after">After</span><span class="split-grip"></span>';
+  L.DomEvent.disableClickPropagation(divider);
+  function span() {   // 0 to 100 runs across the part of the image that is on screen
+    const a = map.latLngToContainerPoint(bounds.getNorthWest()).x, b = map.latLngToContainerPoint(bounds.getSouthEast()).x, lo = Math.max(0, a), hi = Math.min(map.getSize().x, b);
+    return hi - lo > 20 ? [lo, hi, a] : [0, map.getSize().x, a];
+  }
+  function placeSplit() {
+    if (view !== "compare") return;
+    const [lo, hi, left] = span(), x = Math.round(lo + (hi - lo) * split / 100), cut = Math.max(0, x - left);
+    divider.style.left = x + "px";
+    const [before, after] = VIEWS.compare.files.map((f) => overlay(f).getElement());
+    if (before) before.style.clipPath = `inset(0 calc(100% - ${cut}px) 0 0)`;
+    if (after) after.style.clipPath = `inset(0 0 0 ${cut}px)`;
+  }
+  const dragTo = (x) => { const [lo, hi] = span(); split = Math.max(0, Math.min(100, (x - el.getBoundingClientRect().left - lo) / (hi - lo) * 100)); $("#split").value = split; placeSplit(); };
+  const setDrag = (on) => { dragging = on; divider.classList.toggle("dragging", on); if (!touch) map.dragging[on ? "disable" : "enable"](); };
+  divider.addEventListener("pointerdown", (e) => { setDrag(true); try { divider.setPointerCapture(e.pointerId); } catch (_) { /* pointer already gone */ } dragTo(e.clientX); e.preventDefault(); });
+  divider.addEventListener("pointermove", (e) => { if (dragging) dragTo(e.clientX); });
+  for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) divider.addEventListener(t, () => dragging && setDrag(false));
+  map.on("move zoomend resize", placeSplit).on("zoomanim", () => { divider.style.opacity = 0; }).on("zoomend", () => { divider.style.opacity = 1; });
 
-    L.geoJSON(held, {
-      pane: "held",
-      style: { color: "#555", weight: 1, fillColor: "#9e9e9e", fillOpacity: 0.92 },
-      onEachFeature: function (f, l) {
-        l.bindTooltip(f.properties.label, { permanent: true, direction: "top", offset: [0, -4], className: "held-label" });
-        l.bindPopup("<b>Held out until scoring</b><br>" + f.properties.which + ". Nothing here has been used to build or tune any model; it is blank on every layer until the single scoring pass.");
-      }
+  // ---- one finger scrolls the page, two move the map
+  if (touch) {
+    const hint = L.DomUtil.create("div", "two-finger", el); hint.textContent = "Use two fingers to move the map"; let t;
+    el.addEventListener("touchmove", (e) => { if (e.touches.length > 1 || dragging) return; hint.classList.add("on"); clearTimeout(t); t = setTimeout(() => hint.classList.remove("on"), 700); }, { passive: true });
+  }
+
+  function vectors(track, stations, held, study) {
+    L.geoJSON(study, { pane: "held", interactive: false, style: { color: "#6A6456", weight: 1, dashArray: "3 3", fill: false } }).addTo(map);
+    const sealed = L.geoJSON(held, {
+      pane: "held", interactive: false, style: { color: "#6A6456", weight: 1, fillOpacity: 1, className: "sealed-area" },
+      onEachFeature: (f, l) => l.bindTooltip(f.properties.label.replace(", ", ",\n"), { permanent: true, direction: "center", className: "map-word sealed-word", pane: "marks" })
     }).addTo(map);
+    const svg = sealed.getLayers()[0]._path.ownerSVGElement;
+    svg.insertAdjacentHTML("afterbegin", '<defs><pattern id="sealed-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#DCD9CF"/><rect width="1.6" height="7" fill="#C4C0B3"/></pattern></defs>');
+    const fit = () => sealed.eachLayer((l) => { const b = l.getBounds(), w = map.latLngToContainerPoint(b.getNorthEast()).x - map.latLngToContainerPoint(b.getSouthWest()).x; l.getTooltip().setOpacity(w > 58 ? 1 : 0); });
+    map.on("zoomend", fit); fit();
 
-    var fixes = track.features.filter(function (f) { return f.properties.kind === "fix"; });
-    function fmtTime(t) { return t.slice(6, 8) + " Oct " + t.slice(8, 10) + "Z"; }
-    layers.track = L.layerGroup([
-      L.geoJSON(track.features.filter(function (f) { return f.properties.kind === "track"; }), { style: { color: "#22201C", weight: 2.5 } }),
-      L.geoJSON(fixes, {
-        pointToLayer: function (f, ll) { return L.circleMarker(ll, { radius: 3.5, color: "#22201C", weight: 1, fillColor: "#EDEDE7", fillOpacity: 1 }); },
-        onEachFeature: function (f, l) { l.bindTooltip(fmtTime(f.properties.time) + ", " + f.properties.vmax_kt + " kt"); }
-      }),
-      L.geoJSON(track.features.filter(function (f) { return f.properties.kind === "landfall"; }), {
-        pointToLayer: function (f, ll) { return L.circleMarker(ll, { radius: 6, color: "#22201C", weight: 2, fillColor: "#22201C", fillOpacity: 1 }); },
-        onEachFeature: function (f, l) { l.bindTooltip("Landfall, " + f.properties.note); }
-      })
-    ]);
+    const time = (t) => `${+t.slice(6, 8)} Oct ${t.slice(8, 10)}:00 UTC`;
+    const dot = (r, fill) => (f, ll) => L.circleMarker(ll, { renderer: marks, pane: "marks", radius: r, color: "#22201C", weight: r > 4 ? 2 : 1.2, fillColor: fill, fillOpacity: 1 });
+    const line = L.geoJSON(only(track, "track"), { interactive: false, style: { renderer: marks, pane: "marks", color: "#22201C", weight: 2.5 } });
+    extras.track = L.layerGroup([line,
+      L.geoJSON(only(track, "fix"), { pointToLayer: dot(3.5, "#EDEDE7"), onEachFeature: (f, l) => l.on("add", () => l.getElement().setAttribute("tabindex", -1)).bindTooltip(`${time(f.properties.time)}, ${f.properties.vmax_kt} kt`) }),
+      L.geoJSON(only(track, "landfall"), { pointToLayer: dot(6, "#22201C"), onEachFeature: (f, l) => l.bindTooltip("Landfall, " + f.properties.note) })]);
 
-    layers.stations = L.geoJSON(stations, {
-      pointToLayer: function (f, ll) {
-        var g = f.properties.gust_kt, r = 4 + Math.max(0, (g - 30)) / 10;
-        return L.circleMarker(ll, { radius: r, color: "#8C4A32", weight: 1.5, fillColor: "#8C4A32", fillOpacity: f.properties.sparse ? 0 : 0.85 });
-      },
-      onEachFeature: function (f, l) {
-        var p = f.properties;
-        l.bindPopup("<b>" + p.name + "</b><br>Peak gust " + p.gust_kt.toFixed(1) + " kt<br><span style='font-size:13px'>" + p.source +
-          (p.approx ? ". Location approximate." : "") + (p.sparse ? ". Few reports during the storm; the station may have failed." : "") + "</span>");
-        l.bindTooltip(p.name.split(" (")[0] + " " + Math.round(p.gust_kt) + " kt");
+    extras.stations = L.layerGroup();
+    L.geoJSON(stations, {
+      pointToLayer: (f, ll) => L.circleMarker(ll, { renderer: marks, pane: "marks", radius: 4 + Math.max(0, f.properties.gust_kt - 30) / 12, color: f.properties.sparse ? "#8C4A32" : "#fff", weight: 1.5, fillColor: f.properties.sparse ? "#fff" : "#8C4A32", fillOpacity: 1 }),
+      onEachFeature: (f, l) => {
+        const p = f.properties, name = p.name.split(" (")[0], g = Math.round(p.gust_kt);
+        l.bindPopup(`<b>${p.name}</b><br>Peak gust ${p.gust_kt.toFixed(1)} kt<br>${p.source}${p.approx ? ". Location approximate." : ""}${p.sparse ? ". Few reports during the storm; the station may have failed." : ""}`);
+        if (p.gust_kt > 90) l.bindTooltip(wide() ? `${name} ${g} kt` : `${g} kt`, { permanent: true, direction: "right", offset: [9, 0], className: "map-word gust" });
+        else l.bindTooltip(`${name} ${g} kt`);
+        l.on("add", () => { const n = l.getElement(); n.setAttribute("tabindex", 0); n.setAttribute("role", "button"); n.setAttribute("aria-label", `${name}, peak gust ${g} knots`); n.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); l.openPopup(); } }; });
+        extras.stations.addLayer(l);
       }
     });
+    return line;
+  }
+  function drawIn(line) {   // the track draws itself south to north, once
+    const path = line.getLayers()[0].getElement(); if (still || !path || !path.getTotalLength) return;
+    const n = path.getTotalLength(), a = path.animate([{ strokeDasharray: `${n} ${n}`, strokeDashoffset: n }, { strokeDasharray: `${n} ${n}`, strokeDashoffset: 0 }], { duration: 1600, easing: "cubic-bezier(.4,0,.2,1)" });
+    map.once("zoomstart", () => a.cancel());
+  }
 
-    function sync() {
-      document.querySelectorAll(".map-controls input[data-layer]").forEach(function (cb) { set(cb.dataset.layer, cb.checked); });
-    }
-    function set(key, on) {
-      if (key === "beforeafter") {
-        if (on) ["nisar", "s1", "ndvi", "damage"].forEach(function (k) {
-          var c = document.querySelector('.map-controls input[data-layer="' + k + '"]'); if (c.checked) { c.checked = false; set(k, false); }
-        });
-        [layers.before, layers.after].forEach(function (l) { if (on) l.addTo(map); else map.removeLayer(l); });
-        document.getElementById("slider-row").classList.toggle("on", on);
-        splitLine.style.display = on ? "block" : "none";
-        updateSplit();
-        return;
-      }
-      var l = layers[key]; if (!l) return;
-      if (on) l.addTo(map); else map.removeLayer(l);
-    }
-    document.querySelectorAll(".map-controls input[data-layer]").forEach(function (cb) {
-      cb.addEventListener("change", function () { set(cb.dataset.layer, cb.checked); });
-    });
-
-    var split = document.getElementById("split");
-    function span() {   // the slider's 0-100 runs across the imagery as it sits on screen, clipped to the map
-      var w = map.getSize().x, nw = map.latLngToContainerPoint(b.getNorthWest()), se = map.latLngToContainerPoint(b.getSouthEast());
-      var lo = Math.max(0, nw.x), hi = Math.min(w, se.x); return hi - lo > 20 ? [lo, hi] : [0, w];
-    }
-    function updateSplit() {
-      if (!map.hasLayer(layers.after)) return;
-      var w = map.getSize().x, sp = span(), x = Math.round(sp[0] + (sp[1] - sp[0]) * split.value / 100);
-      splitLine.style.left = x + "px";
-      splitLine.classList.toggle("near-left", x < 128); splitLine.classList.toggle("near-right", w - x < 72);   // keep labels inside the map and clear of the zoom buttons
-      var a = layers.after.getElement(), bimg = layers.before.getElement();
-      if (!a || !bimg) return;
-      var nw = map.latLngToContainerPoint(b.getNorthWest());
-      var cut = Math.max(0, x - nw.x);
-      a.style.clipPath = "inset(0 0 0 " + cut + "px)";
-      bimg.style.clipPath = "inset(0 calc(100% - " + cut + "px) 0 0)";
-    }
-    split.addEventListener("input", updateSplit);
-    var dragging = false;
-    function dragTo(clientX) {
-      var r = el.getBoundingClientRect(), sp = span(), v = Math.max(0, Math.min(100, (clientX - r.left - sp[0]) / (sp[1] - sp[0]) * 100));
-      split.value = v; updateSplit();
-    }
-    splitLine.addEventListener("pointerdown", function (e) {
-      dragging = true; splitLine.classList.add("dragging"); map.dragging.disable();
-      try { splitLine.setPointerCapture(e.pointerId); } catch (err) {}
-      dragTo(e.clientX); e.preventDefault();
-    });
-    splitLine.addEventListener("pointermove", function (e) { if (dragging) { dragTo(e.clientX); e.preventDefault(); } });
-    function endDrag() { if (!dragging) return; dragging = false; splitLine.classList.remove("dragging"); map.dragging.enable(); }
-    splitLine.addEventListener("pointerup", endDrag); splitLine.addEventListener("pointercancel", endDrag); splitLine.addEventListener("lostpointercapture", endDrag);
-    map.on("move zoomend resize viewreset", updateSplit);
-    map.on("zoomanim", function () { splitLine.style.opacity = 0; });
-    map.on("zoomend", function () { splitLine.style.opacity = 1; });
-    if (/[?&]compare\b/.test(location.search)) { var bc = document.querySelector('.map-controls input[data-layer="beforeafter"]'); bc.checked = true; }
-    sync();
-    status("");
-  }).catch(function (e) { status("Map data failed to load (" + e.message + ")."); });
+  function start() {
+    Promise.all(["layers.json", "track.geojson", "stations.geojson", "heldout.geojson", "study.geojson"].map(getJSON)).then(([meta, track, stations, held, study]) => {
+      bounds = L.latLngBounds(meta.bounds);
+      const frame = () => map.fitBounds(bounds, { paddingTopLeft: [wide() ? $("#map-panel").offsetWidth + $("#map-panel").offsetLeft : 6, 6], paddingBottomRight: [touch || !wide() ? 6 : 40, 6], animate: false });
+      frame(); map.setMaxBounds(bounds.pad(1.2));
+      const line = vectors(track, stations, held, study);
+      document.querySelectorAll("[data-extra]").forEach((c) => { c.addEventListener("change", () => setExtra(c.dataset.extra, c.checked)); if (c.checked) setExtra(c.dataset.extra, true); });
+      document.querySelectorAll("[name=view]").forEach((r) => r.addEventListener("change", () => show(r.value)));
+      const asked = /[?&]compare\b/.test(location.search) ? "compare" : (/[?&]view=(\w+)/.exec(location.search) || [])[1];   // ?compare or ?view=nisar
+      const first = document.querySelector(`[name=view][value=${Object.hasOwn(VIEWS, asked || "") ? asked : $("[name=view]:checked").value}]`);
+      first.checked = true; show(first.value); drawIn(line);
+      detailedBasemap().catch(() => {});   // on any failure the simple basemap stays
+    }).catch(() => { drawKey("damage"); say("The map data did not load. Reloading the page usually fixes this."); });
+  }
+  drawKey("damage"); key.classList.add("loading");
+  // Nothing is fetched until the map is about a screen away.
+  const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); start(); } }, { rootMargin: "800px 0px" });
+  io.observe(el);
 })();

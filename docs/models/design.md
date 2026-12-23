@@ -186,3 +186,34 @@ v2 thresholds are the F1-maximising thresholds of the 5-seed mean probability on
 - arms A, A76 and B, unchanged.
 
 The paired contrasts gain v2 − v1 for each arm and model type. Everything computed is reported.
+
+## Amendment 2, 2026-12-23
+
+Approved by John on 2026-12-23 at 16:54 Eastern, before he labeled from the sharp photos.
+
+Written before any held-out score exists. No held-out score file has ever been committed. John labeled from the pages only, and Claude Opus 5.6 did not open the labeling key.
+It was written after John labeled all 550 cells once and after two Claude models labeled them, so it says what was known by then.
+
+**Reason.** The labels were to come from Sentinel-2 pictures with 10 m pixels, where a 30 m cell is 3 by 3 pixels.
+- John found most cells too ambiguous to judge. His first round took a median of 0.6 s per cell on little sleep, and he reported misclicks. Cohen's kappa with Claude Opus 5.6 was 0.18, and with Claude Opus 5.5 it was 0.16.
+- The two Claude models agreed with each other on 58% of the cells (kappa 0.35).
+- NOAA photographed the aerial tip on 2026-10-10 to 10-13 at 15 cm per pixel. The labeling page had shown those photos at about 3.3 m per pixel, too coarse to show a fallen tree.
+
+**What changes**
+1. **The primary result is now the aerial tip:** John labels its cells by hand from the 15 cm photos, with an earlier USDA NAIP photo beside each one. Five of the 150 have no NOAA photo and are recorded as Unsure, which leaves 145 to judge. Upland and wetland stay separate, about 75 cells each. In the tip, the aerial photo decides, not Sentinel-2.
+2. **The held-out block (400 cells) becomes secondary** and uses Claude Opus 5.6's labels, locked on 2026-12-22 (sha256 ba5daf52c91c545a85c3632ce072dd3ac8d1bb78d8e5803a7b3fdcd2f96986ef). Every place that reports it says "labeled by Claude". Opus 5.5's labels (sha256 7dd07a5b201ed0b8d858f2be47b33054fb3b22a456dae2b10ee1ea727c1ba7db) are scored the same way, to show how much the labeler matters.
+3. **Rule for the sharp photos.** Judge only the 30 m square.
+   - *Damaged:* fallen, snapped or stripped trees, or the gaps they left, cover about half of the square or more.
+   - *Intact:* the trees are standing. A few down trees still count as intact.
+   - *Unsure:* close to the line, mostly not forest, cleared by people, in deep shadow, or outside the photo.
+4. **John's first round is not used for scoring.** It is kept (sha256 f718e80236017ecce413f118e08eec26bda668b694ed56b057038d993e127fe8) and its agreement numbers are reported.
+
+**What stays the same:** the cells, the frozen models and thresholds, the metrics, the 2 km bootstrap, the contrasts, one scoring pass, and reporting everything computed.
+
+**Known limits**
+- 75 cells per forest type give roughly ±0.10 to ±0.12 on an AUC near 0.80, and the same on a difference between two radars. A close contest between NISAR and Sentinel-1 will probably stay undecided.
+- The tip is at the southern end of the damage band and may not represent the rest of it.
+- Claude helped build this project and had seen its maps, so its labels are not independent. They come from the same kind of Sentinel-2 imagery that defined the training labels.
+- The NAIP photos are from 2022 and 2023 for 109 of the 150 cells and from November 2017 for 41, mostly because the newer one was too dark to use. Trees cut or grown in between could look like storm damage or hide it.
+- The storm photos were taken in low sun and are dark. The page brightens every one by the same rule, and the original is one key away. Some squares are still in deep shadow.
+- John was shown six example pictures chosen by Claude in each round. The new ones come from the same photos, outside the squares he labels.
