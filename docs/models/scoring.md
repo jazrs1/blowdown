@@ -33,6 +33,12 @@ before he does it:
 - His agreement with himself (share the same, and Cohen's kappa) is reported beside the results.
 - If kappa is below 0.6, the pass waits until John decides what to do.
 
+**Result, 2026-12-23.** He gave the same label on 29 of 40 squares (72.5%), kappa 0.44 (95% interval 0.18 to 0.69), below the bar.
+Leaving out squares he marked Unsure either time, 28 of 33 matched (85%), kappa 0.60 (0.24 to 0.90). He took about 2 seconds per
+square both times. He was offered a second look at all 145 squares and chose to score his first answers, before any held-out score
+was computed. Every report of the aerial-tip results gives the kappa of 0.44. Noisy labels lower every arm's score and can hide
+real differences between the arms.
+
 ## Steps
 
 1. Put the two locked label files in `data/models/`: `labels.csv` and `labels_second.csv`. Their hashes are in `labels.json`.

@@ -13,5 +13,15 @@
  },
  "not_used": {
   "John's first round, all 550 cells from the Sentinel-2 pictures": "f718e80236017ecce413f118e08eec26bda668b694ed56b057038d993e127fe8"
+ },
+ "repeat_check": {
+  "file": "40 of John's 145 squares, relabeled without seeing his first answers. Measures consistency only, never scored",
+  "sha256": "1710065424a6bb916c55ec7cd64ae081fb22d0d0671c66ebae778a6fb6a5be9c",
+  "same_label": "29 of 40",
+  "kappa": 0.444,
+  "kappa_ci95": [
+   0.18,
+   0.69
+  ]
  }
 }
