@@ -222,4 +222,4 @@ It was written after John labeled all 550 cells once and after two Claude models
 
 Added after the scoring pass. It changes no label, score or rule.
 
-Amendment 2 says that Claude Opus 5.6 "did not open the labeling key". To be exact: earlier that day, scripts run by Claude Opus 5.6 to fetch and check the aerial photos did read the key file. They used only cell ids, regions and positions, and they printed only totals, so Claude was not shown any cell's id, forest type or mask value. Claude Opus 5.6's own labels had been locked the day before, on 2026-12-22.
+Amendment 2 says that Claude Opus 5.6 "did not open the labeling key". To be exact: earlier that day, scripts run by Claude Opus 5.6 to fetch and check the aerial photos did read the key file. They used only cell ids, regions and positions. The photo files are named by cell id, which is random; no cell's forest type or mask value was printed or saved. Claude Opus 5.6's own labels had been locked the day before, on 2026-12-22.
